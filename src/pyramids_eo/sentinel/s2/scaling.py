@@ -7,14 +7,14 @@ radiometric offset that processing baselines ``>= 04.00`` introduced
 (``BOA_ADD_OFFSET`` / ``RADIO_ADD_OFFSET``; ``0`` before that).
 
 The GDAL ``SENTINEL2`` driver surfaces the offset in **per-band** metadata
-(``Dataset.band_metadata[i]``), which is where :func:`_band_offset` reads it —
+(``Dataset.bands.metadata[i]``), which is where :func:`_band_offset` reads it —
 verified end-to-end against a real baseline-05.09 product (offset ``-1000``
 flows into ``read_array()``; see ``test_baseline_509_*``), not just
 the offset parser.
 
 Rather than materialise a float array, :func:`tag_reflectance` records the
 conversion on the dataset's GDAL scale/offset so it is applied lazily by
-``Dataset.read_array()``. The tags ride through ``to_crs`` and ``to_file``,
+``Dataset.io.read_array()``. The tags ride through ``spatial.to_crs`` and ``io.to_file``,
 but this reader's own ``_crop_to_bbox`` and the SCL mask both rebuild the raster
 through ``from_array``, which drops them — so the reader applies
 :func:`tag_reflectance` as the *last* step, after any crop / reproject / mask.
@@ -64,7 +64,7 @@ def tag_reflectance(
     Spectral bands get ``scale = 1/quantification`` and
     ``offset = band_offset/quantification``; every other band is left at
     ``scale=1, offset=0``. The reflectance is then obtained lazily with
-    ``dataset.read_array()``; ``read_array(unpack=False)`` still returns DN.
+    ``dataset.io.read_array()``; ``io.read_array(unpack=False)`` still returns DN.
 
     Args:
         dataset: A pyramids ``Dataset`` of Sentinel-2 bands (must be writable —
@@ -100,7 +100,7 @@ def tag_reflectance(
         raise ProductError("product has no usable quantification value")
 
     band_names = dataset.band_names
-    band_meta = dataset.band_metadata
+    band_meta = dataset.bands.metadata
     scales: list[float] = []
     tagged_offsets: list[float] = []
     for i, name in enumerate(band_names):
@@ -119,8 +119,8 @@ def tag_reflectance(
             scales.append(1.0)
             tagged_offsets.append(0.0)
 
-    dataset.scale = scales
-    dataset.offset = tagged_offsets
+    dataset.bands.scale = scales
+    dataset.bands.offset = tagged_offsets
     _stamp_baseline(dataset, product)
     return dataset
 

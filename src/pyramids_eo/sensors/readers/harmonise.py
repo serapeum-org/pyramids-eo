@@ -29,9 +29,9 @@ def _resample_to(band: Any, reference: Any, method: str | None) -> Any:
         The resampled `Dataset`.
     """
     if method is None or method == "nearest":
-        return band.align(reference)
+        return band.spatial.align(reference)
     crs = reference.epsg if reference.epsg is not None else reference.crs
-    warped = band.warped_view(
+    warped = band.spatial.warped_view(
         crs,
         method=method,
         cell_size=reference.cell_size,
@@ -41,7 +41,7 @@ def _resample_to(band: Any, reference: Any, method: str | None) -> Any:
     # reference by a pixel for non-integer ratios / rounding; align snaps it to
     # the reference's exact rows/columns so multi-band harmonisation stays
     # co-registered.
-    return warped.align(reference)
+    return warped.spatial.align(reference)
 
 
 def harmonise(bands: Any, reference: Any, *, method: str | None = None) -> Any:

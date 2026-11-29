@@ -94,7 +94,7 @@ class TestReadOlci:
         counts = packed_counts()
         granule = olci_granule(tmp_path, bands={"Oa08": counts})
         dataset = read_olci(granule, channel="Oa08")
-        array = np.asarray(dataset.read_array(), dtype=float)
+        array = np.asarray(dataset.io.read_array(), dtype=float)
         assert np.allclose(array, expected_radiance(counts), equal_nan=True), (
             f"unpacked radiance mismatch: {array}"
         )
@@ -102,7 +102,9 @@ class TestReadOlci:
     def test_fill_pixel_is_nan(self, tmp_path):
         """The granule's `_FillValue` pixel becomes NaN, not a finite unpacked value."""
         granule = olci_granule(tmp_path)
-        array = np.asarray(read_olci(granule, channel="Oa08").read_array(), dtype=float)
+        array = np.asarray(
+            read_olci(granule, channel="Oa08").io.read_array(), dtype=float
+        )
         assert np.isnan(array[0, 2]), f"fill pixel should be NaN, got {array[0, 2]}"
         assert np.isfinite(array[0, 0]), "a valid pixel should stay finite"
 
@@ -144,7 +146,7 @@ class TestReadOlci:
         """A granule without geo_coordinates.nc still reads when geolocation=False."""
         granule = olci_granule(tmp_path, geolocation=False)
         dataset = read_olci(granule, channel="Oa08", geolocation=False)
-        assert dataset.read_array().shape == (2, 3), "the band should still decode"
+        assert dataset.io.read_array().shape == (2, 3), "the band should still decode"
 
     def test_missing_geo_file_raises_when_geolocation_requested(self, tmp_path):
         """Requesting geolocation from a granule lacking geo_coordinates.nc is an error."""
@@ -167,7 +169,9 @@ class TestReadOlci:
         """A path to a file inside the granule resolves to the granule directory."""
         granule = olci_granule(tmp_path)
         dataset = read_olci(granule / "Oa08_radiance.nc", channel="Oa08")
-        assert dataset.read_array().shape == (2, 3), "should read via the sibling file"
+        assert dataset.io.read_array().shape == (2, 3), (
+            "should read via the sibling file"
+        )
 
     def test_channels_returns_a_dict(self, tmp_path):
         """`channels=[...]` returns a dict keyed by canonical channel name."""
@@ -232,9 +236,11 @@ class TestReadOlci:
     def test_repeated_reads_are_stable(self, tmp_path):
         """Reading the same band twice yields identical values (no cached-state drift)."""
         granule = olci_granule(tmp_path)
-        first = np.asarray(read_olci(granule, channel="Oa08").read_array(), dtype=float)
+        first = np.asarray(
+            read_olci(granule, channel="Oa08").io.read_array(), dtype=float
+        )
         second = np.asarray(
-            read_olci(granule, channel="Oa08").read_array(), dtype=float
+            read_olci(granule, channel="Oa08").io.read_array(), dtype=float
         )
         assert np.allclose(first, second, equal_nan=True), (
             f"repeated reads differ:\n{first}\n{second}"
@@ -389,7 +395,7 @@ class TestReadOlciBand:
         """`geolocation=False` skips the annotation file entirely."""
         granule = olci_granule(tmp_path, geolocation=False)
         dataset = read_olci_band(granule, "oa8", geolocation=False)
-        assert dataset.read_array().shape == (2, 3), "the band should still decode"
+        assert dataset.io.read_array().shape == (2, 3), "the band should still decode"
 
 
 class TestProductTypeEdgeCases:
@@ -589,13 +595,13 @@ class TestGeolocationGridConformance:
             assertion above.
         """
         granule = self._granule(tmp_path / "ok", (2, 3))
-        assert read_olci(granule, channel="Oa08").read_array().shape == (2, 3)
+        assert read_olci(granule, channel="Oa08").io.read_array().shape == (2, 3)
 
     def test_geolocation_false_skips_the_conformance_check(self, tmp_path):
         """With geolocation off a mismatched annotation file is never consulted."""
         granule = self._granule(tmp_path / "off", (4, 6))
         dataset = read_olci(granule, channel="Oa08", geolocation=False)
-        assert dataset.read_array().shape == (2, 3), "the band must still decode"
+        assert dataset.io.read_array().shape == (2, 3), "the band must still decode"
 
 
 class TestProductTypeTokenSources:

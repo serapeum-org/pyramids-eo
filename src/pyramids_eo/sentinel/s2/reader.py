@@ -7,10 +7,10 @@ converts DN → reflectance (as lazy scale/offset tags), masks cloud/shadow via
 the Scene-Classification band, and crops / reprojects — returning a plain
 pyramids ``Dataset`` with no Sentinel objects leaking out.
 
-Built entirely on pyramids 0.64+ APIs: ``Dataset.subdatasets`` /
+Built entirely on pyramids engine-accessor APIs: ``Dataset.subdatasets`` /
 ``open_subdataset`` for the catalog, ``Dataset.bands.select`` for band subsetting
-(1-based, or by name), ``Dataset.read_array()`` for the lazy reflectance read the
-scale/offset tags drive, and ``crop`` / ``to_crs`` for the spatial ops.
+(1-based, or by name), ``Dataset.io.read_array()`` for the lazy reflectance read the
+scale/offset tags drive, and ``spatial.crop`` / ``spatial.to_crs`` for the spatial ops.
 """
 
 from __future__ import annotations
@@ -66,9 +66,9 @@ def from_sentinel2(  # NOSONAR(S107) - flat keyword reader API mirroring from_ea
             native CRS (cropping happens before any ``crs`` reprojection).
         crs: Optional target CRS (an EPSG integer or a WKT string) to reproject to.
         reflectance: When ``True`` (default), tag the spectral bands so
-            ``read_array()`` yields reflectance ``(DN + offset) / quantification``
+            ``io.read_array()`` yields reflectance ``(DN + offset) / quantification``
             (the baseline-≥04.00 offset is 0 on older products). The stored values
-            stay DN; ``read_array(unpack=False)`` returns them unconverted.
+            stay DN; ``io.read_array(unpack=False)`` returns them unconverted.
         mask_scl: L2A only — classes to mask out (see
             :class:`~pyramids_eo.sentinel.s2.masks.SclClass`); masked pixels
             become no-data.
@@ -80,11 +80,11 @@ def from_sentinel2(  # NOSONAR(S107) - flat keyword reader API mirroring from_ea
     Note:
         No-data is declared in the **DN domain** (the GDAL convention). Because
         reflectance is applied as lazy ``scale`` / ``offset`` tags, the default
-        ``read_array()`` returns ``DN * scale + offset`` for *every* pixel — so a
+        ``io.read_array()`` returns ``DN * scale + offset`` for *every* pixel — so a
         DN no-data (and any SCL-masked pixel) reads back as the *scaled*
         sentinel, not the declared ``no_data_value``. On a baseline-≥04.00
         product (offset ≈ −1000) a DN-0 no-data reads as ≈ −0.1, not 0. Test for
-        no-data against a ``read_array(unpack=False)`` read, not against a
+        no-data against a ``io.read_array(unpack=False)`` read, not against a
         reflectance one.
 
     Raises:
@@ -97,7 +97,7 @@ def from_sentinel2(  # NOSONAR(S107) - flat keyword reader API mirroring from_ea
             >>> from pyramids_eo.sentinel import from_sentinel2  # doctest: +SKIP
             >>> ds = from_sentinel2("S2A_..._MSIL2A.SAFE",       # doctest: +SKIP
             ...                     bands=["B04", "B08"])        # doctest: +SKIP
-            >>> reflectance = ds.read_array()                    # doctest: +SKIP
+            >>> reflectance = ds.io.read_array()                 # doctest: +SKIP
 
             ```
     """
@@ -123,7 +123,7 @@ def from_sentinel2(  # NOSONAR(S107) - flat keyword reader API mirroring from_ea
     if bbox is not None:
         dataset = _crop_to_bbox(dataset, bbox)
     if crs is not None:
-        dataset = dataset.to_crs(crs)
+        dataset = dataset.spatial.to_crs(crs)
     if reflectance:
         dataset = _scaling.tag_reflectance(
             dataset,
@@ -132,7 +132,7 @@ def from_sentinel2(  # NOSONAR(S107) - flat keyword reader API mirroring from_ea
             spectral=[is_spectral_band(b) for b in wanted],
         )
     if path_out is not None:
-        dataset.to_file(str(path_out))
+        dataset.io.to_file(str(path_out))
     return dataset
 
 
@@ -324,7 +324,7 @@ def _read_harmonised(
             if res == target_res
             else harmonise([band_ds], reference, method=resample)[0]
         )
-        arrays.append(np.asarray(aligned.read_array(band=0)))
+        arrays.append(np.asarray(aligned.io.read_array(band=0)))
 
     # Declare the nodata explicitly: the default -9999 sentinel is out of range
     # for the uint16 S2 dtype, so pyramids would fall back to 65535 -- a legal
@@ -357,7 +357,7 @@ def _native_subdataset(product: S2Product, band: str, epsg: int | None) -> S2Sub
 
 def _offsets_of(dataset: Any) -> list[float]:
     """Per-band radiometric offsets (BOA/RADIO_ADD_OFFSET), ``0.0`` if absent."""
-    return [_scaling._band_offset(meta) for meta in dataset.band_metadata]
+    return [_scaling._band_offset(meta) for meta in dataset.bands.metadata]
 
 
 def _check_bands_present(subdataset: S2Subdataset, wanted: list[str]) -> None:
@@ -438,7 +438,7 @@ def _crop_to_bbox(dataset: Any, bbox: BBox) -> Any:
     if xsize <= 0 or ysize <= 0:
         raise ProductError(f"bbox {bbox} does not overlap the product extent")
 
-    array = np.asarray(dataset.read_array(window=[xoff, yoff, xsize, ysize]))
+    array = np.asarray(dataset.io.read_array(window=[xoff, yoff, xsize, ysize]))
     if array.ndim == 2:
         array = array[np.newaxis, ...]
     out = Dataset.from_array(

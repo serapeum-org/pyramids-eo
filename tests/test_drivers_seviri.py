@@ -60,7 +60,7 @@ def test_read_channel_from_options_delegates(monkeypatch):
     out = SeviriDriver().read(
         "scene.nat", options={"channel": "IR_108", "calibrate": False, "parse": _parser}
     )
-    assert np.allclose(out.read_array(), 7.0), (
+    assert np.allclose(out.io.read_array(), 7.0), (
         "the injected decoder's radiance should flow out"
     )
 
@@ -70,7 +70,7 @@ def test_read_channel_from_bands():
     out = SeviriDriver().read(
         "scene.nat", bands=["IR_108"], options={"calibrate": False, "parse": _parser}
     )
-    assert np.allclose(out.read_array(), 7.0)
+    assert np.allclose(out.io.read_array(), 7.0)
 
 
 def test_read_without_channel_raises():
@@ -102,7 +102,7 @@ def test_read_accepts_a_single_band_generator():
         bands=(b for b in ["IR_108"]),
         options={"calibrate": False, "parse": _parser},
     )
-    assert np.allclose(out.read_array(), 7.0)
+    assert np.allclose(out.io.read_array(), 7.0)
 
 
 def test_read_rejects_multi_band_generator():

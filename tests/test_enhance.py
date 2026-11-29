@@ -231,7 +231,7 @@ class TestPreserveAlpha:
         )
         out = stretch(ds, kind="cira", preserve_alpha=True)
         assert isinstance(out, Dataset), f"expected a Dataset, got {type(out)}"
-        assert out.read_array()[3].tolist() == [[0, 255], [255, 0]], "alpha changed"
+        assert out.io.read_array()[3].tolist() == [[0, 255], [255, 0]], "alpha changed"
 
 
 class TestCutoffsValidation:

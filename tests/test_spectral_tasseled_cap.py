@@ -169,7 +169,7 @@ class TestTasseledCapTransform:
             f"named component bands: {out.band_names}"
         )
         table = get_tasseled_cap("landsat8_oli")
-        got = np.asarray(out.read_array())[:, 0, 0]
+        got = np.asarray(out.io.read_array())[:, 0, 0]
         expected = [sum(table.components[c]) for c in out.band_names]
         assert np.allclose(got, expected), f"expected {expected}, got {got.tolist()}"
 
@@ -180,7 +180,7 @@ class TestTasseledCapTransform:
         brightness = np.asarray(
             tasseled_cap(
                 ds, sensor="landsat8_oli", components=["brightness"]
-            ).read_array()
+            ).io.read_array()
         )
         coeffs = get_tasseled_cap("landsat8_oli").components["brightness"]
         expected = sum(c * (i + 1) for i, c in enumerate(coeffs))
@@ -205,8 +205,8 @@ class TestTasseledCapTransform:
             np.array(shuffled_values, dtype=float).reshape(6, 1, 1),
             band_names=shuffled_names,
         )
-        a = np.asarray(tasseled_cap(canonical, sensor="landsat8_oli").read_array())
-        b = np.asarray(tasseled_cap(shuffled, sensor="landsat8_oli").read_array())
+        a = np.asarray(tasseled_cap(canonical, sensor="landsat8_oli").io.read_array())
+        b = np.asarray(tasseled_cap(shuffled, sensor="landsat8_oli").io.read_array())
         assert np.allclose(a, b), "reordering by name must match the canonical order"
 
     def test_alias_names_are_recognised(self):
@@ -214,10 +214,12 @@ class TestTasseledCapTransform:
         stack = np.array([1, 2, 3, 4, 5, 6], dtype=float).reshape(6, 1, 1)
         oli_names = ["B2", "B3", "B4", "B5", "B6", "B7"]
         by_alias = np.asarray(
-            tasseled_cap(_dataset(stack, oli_names), sensor="landsat8_oli").read_array()
+            tasseled_cap(
+                _dataset(stack, oli_names), sensor="landsat8_oli"
+            ).io.read_array()
         )
         by_role = np.asarray(
-            tasseled_cap(_dataset(stack, _ROLES), sensor="landsat8_oli").read_array()
+            tasseled_cap(_dataset(stack, _ROLES), sensor="landsat8_oli").io.read_array()
         )
         assert np.allclose(by_alias, by_role), (
             "aliases must resolve like canonical roles"
@@ -227,7 +229,7 @@ class TestTasseledCapTransform:
         """Generic (unrecognised) band names fall back to positional order."""
         stack = np.array([1, 2, 3, 4, 5, 6], dtype=float).reshape(6, 1, 1)
         generic = _dataset(stack, [f"Band_{i}" for i in range(1, 7)])
-        out = np.asarray(tasseled_cap(generic, sensor="landsat8_oli").read_array())
+        out = np.asarray(tasseled_cap(generic, sensor="landsat8_oli").io.read_array())
         coeffs = get_tasseled_cap("landsat8_oli").components["brightness"]
         expected = sum(c * (i + 1) for i, c in enumerate(coeffs))
         assert out[0, 0, 0] == pytest.approx(expected), "positional order assumed"
@@ -241,7 +243,7 @@ class TestTasseledCapTransform:
         )
         assert out.epsg == 4326, f"CRS should pass through, got {out.epsg}"
         assert np.isnan(out.no_data_value[0]), "nodata should be NaN"
-        assert out.read_array().shape == (3, 2, 3), "one band per component"
+        assert out.io.read_array().shape == (3, 2, 3), "one band per component"
 
     def test_input_nodata_is_masked_to_nan(self):
         """A pixel equal to the input nodata comes out NaN in every component.
@@ -259,7 +261,7 @@ class TestTasseledCapTransform:
             no_data_value=-9999,
         )
         ds.band_names = _ROLES
-        out = np.asarray(tasseled_cap(ds, sensor="landsat8_oli").read_array())
+        out = np.asarray(tasseled_cap(ds, sensor="landsat8_oli").io.read_array())
         assert np.isnan(out[:, 0, 1]).all(), (
             f"fill pixel must be NaN, got {out[:, 0, 1]}"
         )
@@ -270,7 +272,7 @@ class TestTasseledCapTransform:
         stack = np.ones((6, 1, 2))
         stack[3, 0, 1] = np.nan  # nir NaN at the second pixel
         ds = _dataset(stack, band_names=_ROLES)
-        out = np.asarray(tasseled_cap(ds, sensor="landsat8_oli").read_array())
+        out = np.asarray(tasseled_cap(ds, sensor="landsat8_oli").io.read_array())
         assert np.isnan(out[:, 0, 1]).all(), "a non-finite input band masks the pixel"
         assert np.isfinite(out[:, 0, 0]).all(), "the finite pixel survives"
 
@@ -291,7 +293,7 @@ class TestTasseledCapTransform:
             no_data_value=-9999,
         )
         ds.band_names = ["red", "blue", "green", "swir1", "nir", "swir2"]
-        out = np.asarray(tasseled_cap(ds, sensor="landsat8_oli").read_array())
+        out = np.asarray(tasseled_cap(ds, sensor="landsat8_oli").io.read_array())
         assert np.isnan(out[:, 0, 1]).all(), "fill pixel NaN even with a band reorder"
         assert np.isfinite(out[:, 0, 0]).all(), "the valid pixel stays finite"
 
@@ -306,9 +308,9 @@ class TestTasseledCapTransform:
         """
         stack = np.array([1, 2, 3, 4, 5, 6], dtype=float).reshape(6, 1, 1)
         generic = _dataset(stack, [f"band{i}" for i in range(1, 7)])
-        out = np.asarray(tasseled_cap(generic, sensor="landsat8_oli").read_array())
+        out = np.asarray(tasseled_cap(generic, sensor="landsat8_oli").io.read_array())
         by_role = np.asarray(
-            tasseled_cap(_dataset(stack, _ROLES), sensor="landsat8_oli").read_array()
+            tasseled_cap(_dataset(stack, _ROLES), sensor="landsat8_oli").io.read_array()
         )
         assert np.allclose(out, by_role), "band1..band6 should fall back to positional"
 

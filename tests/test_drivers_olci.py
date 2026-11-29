@@ -292,7 +292,7 @@ def test_read_file_routes_a_single_channel_end_to_end(tmp_path):
 
     granule = olci_granule(tmp_path)
     dataset = Dataset.read_file(str(granule), open_options={"channel": "Oa08"})
-    assert dataset.read_array().shape == (2, 3), "read_file should decode the band"
+    assert dataset.io.read_array().shape == (2, 3), "read_file should decode the band"
 
 
 @pytest.mark.parametrize("value", [1, 0, None, ["false"]])

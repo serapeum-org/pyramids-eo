@@ -17,7 +17,7 @@ def _as_array(value: Any) -> np.ndarray:
         A float ndarray.
     """
     if hasattr(value, "read_array"):
-        return np.asarray(value.read_array(), dtype=float)
+        return np.asarray(value.io.read_array(), dtype=float)
     return np.asarray(value, dtype=float)
 
 

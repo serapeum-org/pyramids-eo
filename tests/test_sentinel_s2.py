@@ -121,7 +121,7 @@ def test_cross_resolution_harmonise_to_finest_grid():
     assert ds.band_count == 3
     assert ds.cell_size == 10.0
     # reflectance tags applied uniformly (1 / 10000).
-    assert all(s == pytest.approx(1.0 / 10000.0) for s in ds.scale)
+    assert all(s == pytest.approx(1.0 / 10000.0) for s in ds.bands.scale)
 
 
 def test_single_resolution_when_bands_share_one():
@@ -176,17 +176,17 @@ def test_reflectance_tags_and_scaled_read():
     product = open_product(_L2A)
     ds = from_sentinel2(product, bands=["B04", "B8A"])
     quant = product.quantification
-    assert ds.scale == pytest.approx([1.0 / quant, 1.0 / quant])
-    assert ds.offset == pytest.approx([0.0, 0.0])
-    raw = ds.read_array(unpack=False)
-    scaled = ds.read_array()
+    assert ds.bands.scale == pytest.approx([1.0 / quant, 1.0 / quant])
+    assert ds.bands.offset == pytest.approx([0.0, 0.0])
+    raw = ds.io.read_array(unpack=False)
+    scaled = ds.io.read_array()
     assert np.allclose(scaled, raw / quant)
 
 
 def test_reflectance_false_leaves_identity_scale():
     ds = from_sentinel2(_L2A, bands=["B04"], reflectance=False)
-    assert ds.scale == pytest.approx([1.0])
-    assert ds.offset == pytest.approx([0.0])
+    assert ds.bands.scale == pytest.approx([1.0])
+    assert ds.bands.offset == pytest.approx([0.0])
 
 
 def test_baseline_509_carries_radiometric_offset():
@@ -199,7 +199,7 @@ def test_baseline_509_carries_radiometric_offset():
     product = open_product(_L1C_509)
     assert product.baseline == "05.09"
     sub = product.subdataset_for(min(product.resolutions)).open()
-    assert sub.band_metadata[0]["RADIO_ADD_OFFSET"] == "-1000"
+    assert sub.bands.metadata[0]["RADIO_ADD_OFFSET"] == "-1000"
 
 
 def test_baseline_509_offset_flows_to_scaled_read():
@@ -211,9 +211,9 @@ def test_baseline_509_offset_flows_to_scaled_read():
     """
     product = open_product(_L1C_509)
     ds = from_sentinel2(product, bands=["B02"])
-    assert ds.offset[0] == pytest.approx(-1000.0 / product.quantification)
-    raw = ds.read_array(unpack=False)
-    scaled = ds.read_array()
+    assert ds.bands.offset[0] == pytest.approx(-1000.0 / product.quantification)
+    raw = ds.io.read_array(unpack=False)
+    scaled = ds.io.read_array()
     assert np.allclose(
         scaled, (raw.astype("float64") - 1000.0) / product.quantification
     )
@@ -224,7 +224,7 @@ def test_reproject_to_wgs84():
     ds = from_sentinel2(product, bands=["B04"], crs=4326)
     assert ds.epsg == 4326
     # Reflectance calibration must survive the reprojection.
-    assert ds.scale[0] == pytest.approx(1.0 / product.quantification)
+    assert ds.bands.scale[0] == pytest.approx(1.0 / product.quantification)
 
 
 def test_requesting_absent_band_raises():

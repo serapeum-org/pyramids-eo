@@ -74,7 +74,9 @@ class TestReadSlstr:
         """A solar channel (S1-S6) is read from its 500 m `a` grid file and unpacked."""
         counts = packed_counts()
         granule = slstr_granule(tmp_path, channels={"S5": counts})
-        array = np.asarray(read_slstr(granule, channel="S5").read_array(), dtype=float)
+        array = np.asarray(
+            read_slstr(granule, channel="S5").io.read_array(), dtype=float
+        )
         assert np.allclose(array, expected_radiance(counts), equal_nan=True), array
 
     def test_decodes_a_thermal_channel_on_the_i_grid(self, tmp_path):
@@ -798,7 +800,7 @@ class TestGeodeticGridConformance:
     def test_a_conforming_geodetic_grid_is_accepted(self, tmp_path):
         """The matching grid still reads, so the check is not over-eager."""
         granule = self._granule(tmp_path, (2, 3))
-        assert read_slstr(granule, channel="S5").read_array().shape == (2, 3)
+        assert read_slstr(granule, channel="S5").io.read_array().shape == (2, 3)
 
     def test_a_transposed_geodetic_grid_raises(self, tmp_path):
         """A geodetic grid that is the band's shape transposed is rejected.

@@ -38,7 +38,7 @@ def _fci_chunks() -> list[str]:
 
 
 def _arr(dataset) -> np.ndarray:
-    return np.asarray(dataset.read_array(), dtype=float)
+    return np.asarray(dataset.io.read_array(), dtype=float)
 
 
 @pytest.mark.live

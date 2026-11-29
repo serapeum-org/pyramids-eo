@@ -22,7 +22,7 @@ def _make_tif(path: Path, shape=(4, 4), epsg=4326, cell=1.0, tlc=(0.0, 4.0)) -> 
     ds = Dataset.from_array(
         arr, geo_ref=GeoReference(top_left_corner=tlc, cell_size=cell, epsg=epsg)
     )
-    ds.to_file(str(path))
+    ds.io.to_file(str(path))
     return path
 
 

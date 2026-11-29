@@ -142,7 +142,7 @@ def tasseled_cap(
             >>> tc = tasseled_cap(ds, sensor="landsat8_oli")
             >>> tc.band_names
             ['brightness', 'greenness', 'wetness']
-            >>> float(tc.read_array()[0, 0, 0].round(4))  # sum of the brightness row
+            >>> float(tc.io.read_array()[0, 0, 0].round(4))  # sum of the brightness row
             2.3099
 
             ```
@@ -178,7 +178,7 @@ def tasseled_cap(
             "tasseled_cap: `dataset` must be a pyramids Dataset (a band stack), "
             f"got {type(dataset).__name__}"
         )
-    stack = np.asarray(dataset.read_array(), dtype=float)
+    stack = np.asarray(dataset.io.read_array(), dtype=float)
     if stack.ndim != 3:
         raise TransformError(
             f"tasseled_cap: expected a (band, row, col) stack of {len(coeffs.bands)} "

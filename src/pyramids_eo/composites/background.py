@@ -169,5 +169,5 @@ def static_image(
 
     dataset = Dataset.read_file(str(path))
     if like is not None:
-        dataset = dataset.align(like)
+        dataset = dataset.spatial.align(like)
     return dataset

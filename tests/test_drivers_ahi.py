@@ -215,7 +215,7 @@ class TestEndToEnd:
             intercept=0.0,
         )
         dataset = AhiDriver().read(str(path), options={"calibrate": False})
-        assert dataset.read_array().shape == (2, 4)
+        assert dataset.io.read_array().shape == (2, 4)
         assert "Geostationary" in dataset.crs
 
     def test_read_file_routes_a_granule_end_to_end(self, tmp_path):
@@ -227,7 +227,7 @@ class TestEndToEnd:
         dataset = Dataset.read_file(
             str(path), driver="ahi", open_options={"calibrate": "false"}
         )
-        assert dataset.read_array().shape == (2, 4)
+        assert dataset.io.read_array().shape == (2, 4)
 
     def test_read_file_falls_through_to_the_driver_without_being_told(self, tmp_path):
         """GDAL cannot open HSD, so a bare read_file reaches this driver by name."""
@@ -237,7 +237,7 @@ class TestEndToEnd:
             tmp_path, band=13, columns=4, lines=2, slope=1.0, intercept=0.0
         )
         dataset = Dataset.read_file(str(path), open_options={"calibrate": "false"})
-        assert dataset.read_array().shape == (2, 4)
+        assert dataset.io.read_array().shape == (2, 4)
 
 
 class TestArgumentPrecedence:

@@ -422,7 +422,7 @@ class TestReadFciL1c:
         }
         self._patch(monkeypatch, mapping)
         out = read_fci_l1c(["b.nc", "trail.nc", "a.nc"], "ir_105", calibrate=False)
-        arr = out.read_array()
+        arr = out.io.read_array()
         assert arr.shape == (4, 3), f"expected 4 stitched rows, got {arr.shape}"
         assert np.allclose(arr[:2], 5.0), (
             "the north chunk (largest gt[3]) is on top, despite its larger start_row"
@@ -461,7 +461,9 @@ class TestReadFciL1c:
         self._patch(monkeypatch, {"a.nc": self._chunk(radiance, 0.0)})
         out = read_fci_l1c(["a.nc"], "ir_105")
         expected = radiance_to_brightness_temperature(radiance, 950.0, 0.999, 0.36)
-        assert np.allclose(out.read_array(), expected), "BT should use granule coeffs"
+        assert np.allclose(out.io.read_array(), expected), (
+            "BT should use granule coeffs"
+        )
 
     def test_geotransform_scaled_by_height(self, monkeypatch):
         """The metre geotransform is the angular one times the satellite height."""
@@ -497,7 +499,7 @@ class TestReadFciL1c:
             "origin re-anchored on the western limb: origin_x + pixel_w * ncols"
         )
         assert geo[5] < 0, "the y axis stays north-up (negative pixel height)"
-        assert np.array_equal(out.read_array(), radiance), (
+        assert np.array_equal(out.io.read_array(), radiance), (
             "the array must be returned unchanged — only the geotransform is fixed"
         )
 
@@ -521,7 +523,7 @@ class TestReadFciL1c:
         assert geo[0] == pytest.approx(0.1 * 1.0e5), (
             "an already-positive width is not re-anchored (origin is the scaled one)"
         )
-        assert np.array_equal(out.read_array(), radiance), (
+        assert np.array_equal(out.io.read_array(), radiance), (
             "the array is returned unchanged on the pass-through branch too"
         )
 
@@ -533,7 +535,7 @@ class TestReadFciL1c:
         }
         self._patch(monkeypatch, mapping)
         out = read_fci_l1c(["a.nc", "b.nc"], "ir_105", calibrate=False)
-        assert out.read_array().shape == (4, 3), "two 2x3 chunks stitch to 4x3"
+        assert out.io.read_array().shape == (4, 3), "two 2x3 chunks stitch to 4x3"
         geo = out.geotransform
         assert geo[1] == pytest.approx(1.0), "x width normalised positive"
         assert geo[0] == pytest.approx(9997.0), (
@@ -645,7 +647,7 @@ class TestReadFciL1c:
         out = read_fci_l1c(["a.nc"], channels=["ir_105", "vis_06"])
         assert isinstance(out, dict), f"expected a dict, got {type(out)}"
         assert set(out) == {"ir_105", "vis_06"}, "one entry per requested channel"
-        assert out["ir_105"].read_array().shape == (2, 3), "each entry is a Dataset"
+        assert out["ir_105"].io.read_array().shape == (2, 3), "each entry is a Dataset"
 
     def test_channels_dict_equals_single(self, monkeypatch):
         """A dict entry equals the single-channel result for that channel."""
@@ -653,7 +655,7 @@ class TestReadFciL1c:
         self._patch(monkeypatch, {"a.nc": chunk})
         single = read_fci_l1c(["a.nc"], "ir_105")
         multi = read_fci_l1c(["a.nc"], channels=["ir_105"])
-        assert np.allclose(multi["ir_105"].read_array(), single.read_array()), (
+        assert np.allclose(multi["ir_105"].io.read_array(), single.io.read_array()), (
             "channels=[...] must match calling per channel"
         )
 
@@ -680,10 +682,10 @@ class TestReadFciL1c:
         )
         monkeypatch.setattr(fci_l1c, "_satellite_height", lambda wkt: 1.0e5)
         out = read_fci_l1c(["a.nc"], channels=["ir_105", "vis_06"], calibrate=False)
-        assert np.allclose(out["ir_105"].read_array(), 10.0), (
+        assert np.allclose(out["ir_105"].io.read_array(), 10.0), (
             "ir_105 keeps its own data"
         )
-        assert np.allclose(out["vis_06"].read_array(), 20.0), (
+        assert np.allclose(out["vis_06"].io.read_array(), 20.0), (
             "vis_06 keeps its own data"
         )
 
@@ -702,10 +704,10 @@ class TestReadFciL1c:
         out = read_fci_l1c(
             ["a.nc", "b.nc"], channels=["ir_105", "vis_06"], calibrate=False
         )
-        assert out["ir_105"].read_array().shape[0] == 4, (
+        assert out["ir_105"].io.read_array().shape[0] == 4, (
             "ir_105 stitched from both chunks"
         )
-        assert out["vis_06"].read_array().shape[0] == 2, (
+        assert out["vis_06"].io.read_array().shape[0] == 2, (
             "vis_06 only from the chunk with it"
         )
 
@@ -871,7 +873,7 @@ def test_read_fci_l1c_real_granule():
     if len(paths) < 2:
         pytest.skip("real FCI L1C fixtures not available (set FCI_FIXTURES_DIR)")
     scene = read_fci_l1c(paths, "ir_105")
-    array = np.asarray(scene.read_array(), dtype=float)
+    array = np.asarray(scene.io.read_array(), dtype=float)
     finite = array[np.isfinite(array)]
     assert finite.min() > 180.0, f"BT min too low: {finite.min()}"
     assert finite.max() < 340.0, f"BT max too high: {finite.max()}"
@@ -926,8 +928,8 @@ def test_read_fci_l1c_real_granule_multichannel():
     bands = read_fci_l1c(paths, channels=channels)
     assert set(bands) == set(channels), "one entry per requested channel"
     for name in channels:
-        single = np.asarray(read_fci_l1c(paths, name).read_array(), dtype=float)
-        got = np.asarray(bands[name].read_array(), dtype=float)
+        single = np.asarray(read_fci_l1c(paths, name).io.read_array(), dtype=float)
+        got = np.asarray(bands[name].io.read_array(), dtype=float)
         assert np.allclose(got, single, equal_nan=True), (
             f"{name}: channels=[...] must match the per-channel decode"
         )

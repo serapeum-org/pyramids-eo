@@ -51,7 +51,7 @@ def _read(value: Any) -> tuple[np.ndarray, Any]:
         carry georeferencing onto the result.
     """
     if hasattr(value, "read_array") and hasattr(value, "geotransform"):
-        return np.asarray(value.read_array(), dtype=float), value
+        return np.asarray(value.io.read_array(), dtype=float), value
     return np.asarray(value, dtype=float), None
 
 

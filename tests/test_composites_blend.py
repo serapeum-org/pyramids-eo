@@ -222,7 +222,7 @@ class TestDayNightBlendDataset:
         assert isinstance(out, Dataset), f"expected a Dataset, got {type(out)}"
         assert out.epsg == 4326, f"CRS should be preserved, got {out.epsg}"
         assert out.geotransform == day.geotransform, "geotransform should be preserved"
-        assert np.allclose(out.read_array(), 5.0), "all-day blend should equal day"
+        assert np.allclose(out.io.read_array(), 5.0), "all-day blend should equal day"
 
     def test_array_inputs_return_ndarray(self):
         """Plain arrays return an ndarray, not a Dataset."""
@@ -235,7 +235,9 @@ class TestDayNightBlendDataset:
         out = day_night_blend(np.ones((2, 2)), night, np.full((2, 2), 180.0))
         assert isinstance(out, Dataset), f"expected a Dataset, got {type(out)}"
         assert out.epsg == 4326, f"CRS should be preserved, got {out.epsg}"
-        assert np.allclose(out.read_array(), 9.0), "all-night blend should equal night"
+        assert np.allclose(out.io.read_array(), 9.0), (
+            "all-night blend should equal night"
+        )
 
 
 class TestDayNightBlendKeepAlpha:

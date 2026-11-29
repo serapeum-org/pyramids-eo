@@ -1880,7 +1880,7 @@ def read_ahi(
         return _wrap_like(
             source,
             _calibrate_array(
-                source.read_array(),
+                source.io.read_array(),
                 requested,
                 sensor=sensor,
                 calibrate=calibrate,
