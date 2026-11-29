@@ -68,8 +68,8 @@ dev = [
     "filelock >=4.2.1",
     # security floor (urllib3 PYSEC-2026-4175..4177), transitive via the HTTP stack
     "urllib3 >=2.8.0",
-    # security floor (virtualenv PYSEC-2026-4011..4014), transitive via pre-commit
-    "virtualenv >=21.7.13",
+    # security floor (virtualenv PYSEC-2026-4011..4014, -4402), transitive via pre-commit
+    "virtualenv >=21.14.13",
     "commitizen>=4.8.4",
     "mypy>=1.10.0",
     "types-PyYAML>=6.0.0",
