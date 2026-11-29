@@ -218,7 +218,7 @@ class TestFromEarthengine:
         assert ds.no_data_value[0] == 999, (
             f"Expected nodata 999, got {ds.no_data_value}"
         )
-        assert np.all(np.asarray(ds.read_array()) == 42), (
+        assert np.all(np.asarray(ds.io.read_array()) == 42), (
             "nodata tagging altered pixels"
         )
 
@@ -332,7 +332,7 @@ class TestFromEarthengine:
             bands=["B4", "B11", "B1"],
         )
         assert ds.shape == (3, 10, 10), f"Expected 3 bands stacked, got {ds.shape}"
-        arr = np.asarray(ds.read_array())
+        arr = np.asarray(ds.io.read_array())
         assert [int(arr[i].flat[0]) for i in range(3)] == [10, 20, 60], (
             f"Bands stacked out of order / wrong values: {arr[:, 0, 0]}"
         )
@@ -1118,7 +1118,7 @@ class TestFromEarthengineComposite:
             reducer=reducer,
         )
         assert ds.shape == (1, 4, 4), f"Expected (1, 4, 4), got {ds.shape}"
-        values = ds.read_array()
+        values = ds.io.read_array()
         assert (values == expected).all(), (
             f"Expected all {expected}, got {values.tolist()}"
         )
@@ -1144,7 +1144,9 @@ class TestFromEarthengineComposite:
             path=str(out),
         )
         assert out.exists(), "composite mode must honour 'path' and write the file"
-        assert (ds.read_array() == 20).all(), "file-backed composite has wrong values"
+        assert (ds.io.read_array() == 20).all(), (
+            "file-backed composite has wrong values"
+        )
 
     def test_tiled_composite_writes_and_reduces(self, three_scenes, tmp_path) -> None:
         """A tiled composite streams to disk and reduces each tile's scene stack (#59).
@@ -1170,7 +1172,7 @@ class TestFromEarthengineComposite:
         )
         assert out.exists(), "tiled composite must write the mosaic to 'path'"
         assert ds.shape == (1, 8, 8), f"expected an 8x8 mosaic, got {ds.shape}"
-        assert (np.asarray(ds.read_array()) == 20).all(), (
+        assert (np.asarray(ds.io.read_array()) == 20).all(), (
             "tiled composite median differs from the untiled median (20)"
         )
 
@@ -1203,7 +1205,7 @@ class TestFromEarthengineComposite:
             tile_size=4,
             path=str(out),
         )
-        arr = np.asarray(ds.read_array())
+        arr = np.asarray(ds.io.read_array())
         assert (arr == 20).any(), (
             "composite value (20) should survive inside the polygon"
         )
@@ -1411,7 +1413,7 @@ class TestCollectionFromEarthengine:
         windows = dc.reduce_time(list(dc.time), freq="1MS", op="mean")
         assert len(windows) == 1, f"expected one June window, got {len(windows)}"
         _label, reduced = windows[0]
-        values = reduced.read_array()
+        values = reduced.io.read_array()
         assert values.shape == (4, 4), f"unexpected reduced shape: {values.shape}"
         assert values == pytest.approx(20.0), (
             f"every pixel should be the mean of 10/20/30, got {values}"
@@ -1478,7 +1480,7 @@ class TestCollectionFromEarthengine:
         windows = dc.reduce_time(list(dc.time), freq="1D", op="mean")
         assert len(windows) == 3, f"expected one window per scene, got {len(windows)}"
         paired = {
-            str(label)[:10]: reduced.read_array().ravel()[0]
+            str(label)[:10]: reduced.io.read_array().ravel()[0]
             for label, reduced in windows
         }
         assert paired == pytest.approx(
@@ -2106,7 +2108,7 @@ class TestGeometryClip:
             window=Window(bbox=_BBOX, shape=(10, 10)),
             geometry=self._triangle(),
         )
-        arr = ds.read_array()
+        arr = ds.io.read_array()
         nodata = ds.no_data_value[0]
         masked = int((arr == nodata).sum())
         assert masked > 0, "Expected some cells masked outside the polygon"
@@ -2150,7 +2152,7 @@ class TestGeometryClip:
             end="2024-06-30",
             reducer="median",
         )
-        arr = ds.read_array()
+        arr = ds.io.read_array()
         assert int((arr == ds.no_data_value[0]).sum()) > 0, "Composite not clipped"
 
     def test_collection_clips_each_scene(self, three_scenes) -> None:
@@ -2170,7 +2172,7 @@ class TestGeometryClip:
             geometry=self._triangle(),
         )
         for ds in dc.datasets:
-            arr = ds.read_array()
+            arr = ds.io.read_array()
             assert int((arr == ds.no_data_value[0]).sum()) > 0, "Scene not clipped"
 
     def test_collection_requires_bbox_or_geometry(self) -> None:
@@ -2519,7 +2521,7 @@ class TestRound2Coverage:
             windowed, "mean", EarthEngineCredentials.application_default()
         )
         assert ds.shape == (2, 20, 20), f"Expected 2 bands, got {ds.shape}"
-        assert ds.read_array().dtype.kind == "f", "mean composite should be floating"
+        assert ds.io.read_array().dtype.kind == "f", "mean composite should be floating"
         assert tuple(ds.no_data_value) == (-1.0, -2.0), (
             f"Per-band nodata not preserved: {ds.no_data_value}"
         )
@@ -2582,7 +2584,7 @@ class TestMaterialize:
         )
         mem = ee_reader._materialize(Dataset(src), (x0, y0, x1, y1), "EPSG:3857")
         assert mem.band_count == 1, "Materialised copy should keep the band count"
-        assert int(np.asarray(mem.read_array()).max()) == 42, (
+        assert int(np.asarray(mem.io.read_array()).max()) == 42, (
             "Constant fill should be preserved"
         )
 
@@ -2643,7 +2645,7 @@ class TestMaterialize:
         reference = reopened.GetRasterBand(1).ReadAsArray(
             round(origin_col), round(origin_row), mem.columns, mem.rows
         )
-        assert np.array_equal(np.asarray(mem.read_array()), reference), (
+        assert np.array_equal(np.asarray(mem.io.read_array()), reference), (
             "Stitched block tiles differ from a direct read"
         )
 
@@ -2689,7 +2691,7 @@ class TestMaterialize:
         reference = src.GetRasterBand(1).ReadAsArray(
             round(origin_col), round(origin_row), mem.columns, mem.rows
         )
-        assert np.array_equal(np.asarray(mem.read_array()), reference), (
+        assert np.array_equal(np.asarray(mem.io.read_array()), reference), (
             "Rotated sub-window is mis-registered — cross-term math is wrong"
         )
 
@@ -2713,7 +2715,7 @@ class TestMaterialize:
             Dataset(_synthetic_no_nodata()), _BBOX, "EPSG:4326"
         )
         assert mem.no_data_value[0] is None, "No nodata should be set"
-        assert int(np.asarray(mem.read_array()).max()) == 7, (
+        assert int(np.asarray(mem.io.read_array()).max()) == 7, (
             "Fill value should be preserved"
         )
 
@@ -2797,7 +2799,7 @@ class TestLivePixelCorrectness:
             credentials=creds,
         )
         assert ds.shape == (1, 16, 16), f"expected a 16x16 single band, got {ds.shape}"
-        values = np.asarray(ds.read_array())
+        values = np.asarray(ds.io.read_array())
         assert (values >= 0).all(), "recovered MODIS read has negative (garbage) pixels"
         assert int(values.max()) < 16000, (
             f"MODIS surface reflectance implausibly large: {values.max()}"
@@ -2818,7 +2820,7 @@ class TestLivePixelCorrectness:
             scene, window=Window(bbox=bbox, shape=(24, 24)), bands=["B4", "B11", "B1"]
         )
         assert ds.shape == (3, 24, 24), f"Expected 3 aligned bands, got {ds.shape}"
-        arr = np.asarray(ds.read_array()).astype(float)
+        arr = np.asarray(ds.io.read_array()).astype(float)
         means = [float(np.mean(arr[i])) for i in range(3)]
         assert len({round(m) for m in means}) > 1, (
             f"Bands look identical — likely one band broadcast, not three: {means}"
@@ -2842,8 +2844,8 @@ class TestLivePixelCorrectness:
             window=Window(bbox=_to_utm45(ll), crs="EPSG:32645", shape=(24, 24)),
         )
         assert utm.epsg == 32645, f"Expected EPSG:32645, got {utm.epsg}"
-        mean_ll = float(np.mean(np.asarray(latlon.read_array())))
-        mean_utm = float(np.mean(np.asarray(utm.read_array())))
+        mean_ll = float(np.mean(np.asarray(latlon.io.read_array())))
+        mean_utm = float(np.mean(np.asarray(utm.io.read_array())))
         assert mean_ll > 1000, f"Expected mountainous ground, got mean {mean_ll}"
         assert abs(mean_ll - mean_utm) < 0.1 * mean_ll, (
             f"Projected read landed on different ground: {mean_ll} vs {mean_utm}"
@@ -2876,7 +2878,7 @@ class TestLivePixelCorrectness:
             f"Expected -128 tagged, got {tagged.no_data_value}"
         )
         assert np.array_equal(
-            np.asarray(untagged.read_array()), np.asarray(tagged.read_array())
+            np.asarray(untagged.io.read_array()), np.asarray(tagged.io.read_array())
         ), "tagging nodata changed the pixels"
 
     @pytest.mark.live
@@ -2897,7 +2899,7 @@ class TestLivePixelCorrectness:
             block_size=512,
         )
         assert np.array_equal(
-            np.asarray(default.read_array()), np.asarray(larger.read_array())
+            np.asarray(default.io.read_array()), np.asarray(larger.io.read_array())
         ), "block_size changed the pixels"
 
     @pytest.mark.live
@@ -2956,12 +2958,12 @@ class TestLivePixelCorrectness:
         second = from_earthengine(
             "USGS/SRTMGL1_003", window=Window(bbox=_BBOX, shape=(96, 96))
         )
-        values = first.read_array()
+        values = first.io.read_array()
         out_of_range = int(((values < -500) | (values > 9000)).sum())
         assert out_of_range == 0, (
             f"{out_of_range} corrupted pixels outside a plausible range"
         )
-        assert np.array_equal(values, second.read_array()), (
+        assert np.array_equal(values, second.io.read_array()), (
             "Repeated read was not deterministic"
         )
 
@@ -2982,13 +2984,13 @@ class TestLivePixelCorrectness:
             bands=["B4", "B3", "B2"],
         )
         first = from_earthengine("COPERNICUS/S2_SR_HARMONIZED", **request)
-        values = first.read_array()
+        values = first.io.read_array()
         assert (values >= 0).all(), "Composite has negative (garbage) reflectance"
         assert int(values.max()) < 20000, (
             f"Composite reflectance implausibly large: {values.max()}"
         )
         second = from_earthengine("COPERNICUS/S2_SR_HARMONIZED", **request)
-        assert np.array_equal(values, second.read_array()), (
+        assert np.array_equal(values, second.io.read_array()), (
             "Repeated composite was not deterministic"
         )
 
@@ -3010,7 +3012,7 @@ class TestLivePixelCorrectness:
         )
         assert collection.time_length > 0, "Expected at least one scene in the window"
         for index, scene in enumerate(collection.datasets):
-            values = scene.read_array()
+            values = scene.io.read_array()
             assert (values >= 0).all(), (
                 f"Scene {index} has negative (garbage) reflectance"
             )
@@ -3079,12 +3081,12 @@ class TestResample:
         nearest = np.asarray(
             ee_reader._window(
                 Dataset(src), ee_reader.Window(resample="nearest", **common)
-            ).read_array()
+            ).io.read_array()
         )
         average = np.asarray(
             ee_reader._window(
                 Dataset(src), ee_reader.Window(resample="average", **common)
-            ).read_array()
+            ).io.read_array()
         )
         assert not np.array_equal(nearest, average), (
             "nearest and average must differ — resample is not reaching the warp"
@@ -3253,8 +3255,8 @@ class TestWindowValueObject:
             block_size=None,
         )
         assert len(result) == 2, f"one layer per scene expected, got {len(result)}"
-        hit = np.asarray(result[0].read_array())
-        miss = np.asarray(result[1].read_array())
+        hit = np.asarray(result[0].io.read_array())
+        miss = np.asarray(result[1].io.read_array())
         assert (hit == 7).all(), f"covering scene should hold its pixels, got {hit}"
         assert miss.shape[-2:] == (4, 4), (
             f"fill tile must match the grid, got {miss.shape}"
@@ -3310,7 +3312,7 @@ class TestWindowValueObject:
             takes.
         """
         path = tmp_path / "backed.tif"
-        Dataset(_synthetic_srtm(fill=5)).to_file(str(path))
+        Dataset(_synthetic_srtm(fill=5)).io.to_file(str(path))
         backed = Dataset.read_file(str(path))
         tagged = ee_reader._apply_nodata(backed, 999, credentials=None)
         assert tagged.no_data_value[0] == 999, (
@@ -3343,7 +3345,7 @@ class TestWindowValueObject:
         assert result.shape == (2, 4, 4), (
             f"expected a 2-band 4x4 tile, got {result.shape}"
         )
-        arr = np.asarray(result.read_array())
+        arr = np.asarray(result.io.read_array())
         assert int(round(arr[0].mean())) == 10, (
             f"band 0 should stay ~10, got {arr[0].mean()}"
         )
@@ -3383,12 +3385,12 @@ class TestTiledRead:
             (a 3x3 tile grid), mosaics back to exactly the un-tiled 20x20 read.
         """
         untiled_ds = from_earthengine("X", window=Window(bbox=_BBOX, shape=(20, 20)))
-        untiled = np.asarray(untiled_ds.read_array())
+        untiled = np.asarray(untiled_ds.io.read_array())
         out = tmp_path / "mosaic.tif"
         tiled_ds = from_earthengine(
             "X", window=Window(bbox=_BBOX, shape=(20, 20)), tile_size=7, path=str(out)
         )
-        tiled = np.asarray(tiled_ds.read_array())
+        tiled = np.asarray(tiled_ds.io.read_array())
         assert out.exists(), "the mosaic file should be written to path"
         assert tiled.shape == untiled.shape == (20, 20), (
             f"unexpected shape {tiled.shape}"
@@ -3411,7 +3413,7 @@ class TestTiledRead:
         untiled = np.asarray(
             from_earthengine(
                 "X", window=Window(bbox=_BBOX, shape=(20, 20), resample="bilinear")
-            ).read_array()
+            ).io.read_array()
         )
         out = tmp_path / "bilinear_mosaic.tif"
         tiled = np.asarray(
@@ -3420,7 +3422,7 @@ class TestTiledRead:
                 window=Window(bbox=_BBOX, shape=(20, 20), resample="bilinear"),
                 tile_size=7,
                 path=str(out),
-            ).read_array()
+            ).io.read_array()
         )
         assert np.array_equal(tiled, untiled), (
             "tiled bilinear mosaic differs from the un-tiled read at a seam"
@@ -3452,7 +3454,7 @@ class TestTiledRead:
         untiled = np.asarray(
             from_earthengine(
                 "X", window=Window(shape=(20, 20)), geometry=gdf
-            ).read_array()
+            ).io.read_array()
         )
         out = tmp_path / "cutline_mosaic.tif"
         tiled = np.asarray(
@@ -3462,7 +3464,7 @@ class TestTiledRead:
                 geometry=gdf,
                 tile_size=7,
                 path=str(out),
-            ).read_array()
+            ).io.read_array()
         )
         assert np.array_equal(tiled, untiled), (
             "tiled cutline mosaic differs from the un-tiled cutline read"
@@ -3478,7 +3480,9 @@ class TestTiledRead:
             un-tiled read.
         """
         untiled = np.asarray(
-            from_earthengine("X", window=Window(bbox=_BBOX, shape=(8, 8))).read_array()
+            from_earthengine(
+                "X", window=Window(bbox=_BBOX, shape=(8, 8))
+            ).io.read_array()
         )
         out = tmp_path / "one.tif"
         tiled = np.asarray(
@@ -3487,7 +3491,7 @@ class TestTiledRead:
                 window=Window(bbox=_BBOX, shape=(8, 8)),
                 tile_size=64,
                 path=str(out),
-            ).read_array()
+            ).io.read_array()
         )
         assert np.array_equal(tiled, untiled), "single-tile mosaic must equal the read"
 
@@ -3515,13 +3519,15 @@ class TestTiledRead:
             The tiled read must match the un-tiled ``scale`` read's grid and pixels.
         """
         untiled = np.asarray(
-            from_earthengine("X", window=Window(bbox=_BBOX, scale=0.008)).read_array()
+            from_earthengine(
+                "X", window=Window(bbox=_BBOX, scale=0.008)
+            ).io.read_array()
         )
         out = tmp_path / "scale_boundary.tif"
         tiled = np.asarray(
             from_earthengine(
                 "X", window=Window(bbox=_BBOX, scale=0.008), tile_size=5, path=str(out)
-            ).read_array()
+            ).io.read_array()
         )
         assert untiled.shape[0] == 13, (
             f"expected the half-up 13 rows, got {untiled.shape[0]}"
@@ -3575,7 +3581,7 @@ class TestTiledRead:
         untiled = np.asarray(
             from_earthengine(
                 "X", window=Window(bbox=_BBOX, shape=(18, 18))
-            ).read_array()
+            ).io.read_array()
         )
         out = tmp_path / "multiband.tif"
         tiled = np.asarray(
@@ -3584,7 +3590,7 @@ class TestTiledRead:
                 window=Window(bbox=_BBOX, shape=(18, 18)),
                 tile_size=7,
                 path=str(out),
-            ).read_array()
+            ).io.read_array()
         )
         assert tiled.shape == untiled.shape == (3, 18, 18), f"shape {tiled.shape}"
         assert np.array_equal(tiled, untiled), (
@@ -3603,7 +3609,9 @@ class TestTiledRead:
         """
         over = (87.0, 28.0, 89.0, 30.0)
         untiled = np.asarray(
-            from_earthengine("X", window=Window(bbox=over, shape=(20, 20))).read_array()
+            from_earthengine(
+                "X", window=Window(bbox=over, shape=(20, 20))
+            ).io.read_array()
         )
         out = tmp_path / "edge.tif"
         tiled = np.asarray(
@@ -3612,7 +3620,7 @@ class TestTiledRead:
                 window=Window(bbox=over, shape=(20, 20)),
                 tile_size=7,
                 path=str(out),
-            ).read_array()
+            ).io.read_array()
         )
         assert (untiled == -32768).any(), "the overhang should include nodata pixels"
         assert np.array_equal(tiled, untiled), (
@@ -3679,7 +3687,7 @@ class TestTiledRead:
         untiled = np.asarray(
             from_earthengine(
                 "X", window=Window(bbox=merc, crs="EPSG:3857", shape=(18, 18))
-            ).read_array()
+            ).io.read_array()
         )
         out = tmp_path / "merc.tif"
         tiled = np.asarray(
@@ -3688,7 +3696,7 @@ class TestTiledRead:
                 window=Window(bbox=merc, crs="EPSG:3857", shape=(18, 18)),
                 tile_size=7,
                 path=str(out),
-            ).read_array()
+            ).io.read_array()
         )
         assert np.array_equal(tiled, untiled), (
             "reprojected tiled mosaic differs from the un-tiled reprojected read"
@@ -3720,7 +3728,9 @@ class TestTiledRead:
         )
         aoi = (86.7, 27.7, 87.3, 28.3)
         untiled = np.asarray(
-            from_earthengine("X", window=Window(bbox=aoi, shape=(30, 30))).read_array()
+            from_earthengine(
+                "X", window=Window(bbox=aoi, shape=(30, 30))
+            ).io.read_array()
         )
         out = tmp_path / "innodata.tif"
         tiled = np.asarray(
@@ -3729,7 +3739,7 @@ class TestTiledRead:
                 window=Window(bbox=aoi, shape=(30, 30)),
                 tile_size=11,
                 path=str(out),
-            ).read_array()
+            ).io.read_array()
         )
         assert (untiled == -32768).any(), "the window should include nodata pixels"
         assert np.array_equal(tiled, untiled), (
@@ -3766,7 +3776,7 @@ class TestTiledRead:
         untiled = np.asarray(
             from_earthengine(
                 "X", window=Window(bbox=_BBOX, shape=(12, 20))
-            ).read_array()
+            ).io.read_array()
         )
         out = tmp_path / "rect.tif"
         tiled = np.asarray(
@@ -3775,7 +3785,7 @@ class TestTiledRead:
                 window=Window(bbox=_BBOX, shape=(12, 20)),
                 tile_size=7,
                 path=str(out),
-            ).read_array()
+            ).io.read_array()
         )
         assert tiled.shape == untiled.shape == (12, 20), f"shape {tiled.shape}"
         assert np.array_equal(tiled, untiled), "non-square tiled mosaic differs"
@@ -3800,7 +3810,7 @@ class TestTiledRead:
             "X", window=Window(bbox=_BBOX, shape=(16, 16)), tile_size=6, path=str(out)
         )
         assert np.array_equal(
-            np.asarray(tiled_ds.read_array()), np.asarray(untiled_ds.read_array())
+            np.asarray(tiled_ds.io.read_array()), np.asarray(untiled_ds.io.read_array())
         ), "tiled mosaic differs from the un-tiled read for a no-nodata source"
         assert untiled_ds.no_data_value[0] is None, (
             "un-tiled read should have no nodata"
@@ -3960,7 +3970,7 @@ class TestLiveServiceAccountAuth:
             assert (
                 gdal.GetConfigOption("GOOGLE_APPLICATION_CREDENTIALS", None) is None
             ), "no-bbox service-account read leaked the credential into global config"
-            block = np.asarray(ds.read_array(window=[1000, 1000, 4, 4]))
+            block = np.asarray(ds.io.read_array(window=[1000, 1000, 4, 4]))
             assert block is not None, "deferred read returned no data"
             assert block.size == 16, (
                 "deferred read did not authenticate from the Dataset's gdal_env"
@@ -3986,7 +3996,7 @@ class TestTiledLive:
         untiled = np.asarray(
             from_earthengine(
                 "USGS/SRTMGL1_003", window=Window(bbox=_BBOX, shape=(40, 40))
-            ).read_array()
+            ).io.read_array()
         )
         out = tmp_path / "srtm_tiled.tif"
         tiled = np.asarray(
@@ -3995,7 +4005,7 @@ class TestTiledLive:
                 window=Window(bbox=_BBOX, shape=(40, 40)),
                 tile_size=16,
                 path=str(out),
-            ).read_array()
+            ).io.read_array()
         )
         assert tiled.shape == untiled.shape, f"shape {tiled.shape} vs {untiled.shape}"
         assert np.array_equal(tiled, untiled), (
@@ -4022,7 +4032,7 @@ class TestTiledLive:
             from_earthengine(
                 "USGS/SRTMGL1_003",
                 window=Window(bbox=_BBOX, shape=(40, 40), resample=resample),
-            ).read_array()
+            ).io.read_array()
         ).astype(float)
         out = tmp_path / f"srtm_{resample}.tif"
         tiled = np.asarray(
@@ -4031,7 +4041,7 @@ class TestTiledLive:
                 window=Window(bbox=_BBOX, shape=(40, 40), resample=resample),
                 tile_size=13,
                 path=str(out),
-            ).read_array()
+            ).io.read_array()
         ).astype(float)
         assert tiled.shape == untiled.shape, f"shape {tiled.shape} vs {untiled.shape}"
         assert np.max(np.abs(tiled - untiled)) <= atol, (
@@ -4062,7 +4072,7 @@ class TestTiledLive:
         untiled = np.asarray(
             from_earthengine(
                 "USGS/SRTMGL1_003", window=Window(shape=(40, 40)), geometry=gdf
-            ).read_array()
+            ).io.read_array()
         )
         out = tmp_path / "srtm_cut.tif"
         tiled = np.asarray(
@@ -4072,7 +4082,7 @@ class TestTiledLive:
                 geometry=gdf,
                 tile_size=13,
                 path=str(out),
-            ).read_array()
+            ).io.read_array()
         )
         assert tiled.shape == untiled.shape, f"shape {tiled.shape} vs {untiled.shape}"
         assert np.array_equal(tiled, untiled), (
@@ -4102,13 +4112,13 @@ class TestTiledLive:
             bands=["B4"],
         )
         untiled = np.asarray(
-            from_earthengine("COPERNICUS/S2_SR_HARMONIZED", **common).read_array()
+            from_earthengine("COPERNICUS/S2_SR_HARMONIZED", **common).io.read_array()
         ).astype(float)
         out = tmp_path / "s2_composite.tif"
         tiled = np.asarray(
             from_earthengine(
                 "COPERNICUS/S2_SR_HARMONIZED", **common, tile_size=10, path=str(out)
-            ).read_array()
+            ).io.read_array()
         ).astype(float)
         assert tiled.shape == untiled.shape, f"shape {tiled.shape} vs {untiled.shape}"
         assert np.array_equal(tiled, untiled), (

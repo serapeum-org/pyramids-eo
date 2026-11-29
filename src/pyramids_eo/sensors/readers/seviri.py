@@ -374,7 +374,7 @@ def read_seviri(
         dataset = parse_seviri_native(
             source, channel, subsatellite_longitude=subsatellite_longitude
         )
-    radiance = np.asarray(dataset.read_array(), dtype=float)
+    radiance = np.asarray(dataset.io.read_array(), dtype=float)
     data = (
         calibrate_channel(
             radiance, channel, sensor, sun_earth_distance, cos_sza, coeffs=coeffs

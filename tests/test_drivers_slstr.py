@@ -339,7 +339,9 @@ def test_read_file_routes_a_single_channel_end_to_end(tmp_path):
 
     granule = slstr_granule(tmp_path, channels={"S5": packed_counts()})
     dataset = Dataset.read_file(str(granule), open_options={"channel": "S5"})
-    assert dataset.read_array().shape == (2, 3), "read_file should decode the channel"
+    assert dataset.io.read_array().shape == (2, 3), (
+        "read_file should decode the channel"
+    )
     assert dataset.raster.GetMetadata()["sensor"] == "slstr", (
         dataset.raster.GetMetadata()
     )
@@ -405,4 +407,4 @@ def test_read_file_accepts_the_slstr_scheme(tmp_path):
 
     granule = slstr_granule(tmp_path, channels={"S5": packed_counts()})
     dataset = Dataset.read_file(f"slstr://{granule}", open_options={"channel": "S5"})
-    assert dataset.read_array().shape == (2, 3), "the scheme should route and strip"
+    assert dataset.io.read_array().shape == (2, 3), "the scheme should route and strip"

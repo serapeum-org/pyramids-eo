@@ -565,7 +565,7 @@ def _native_pixel_window(
 
     # Map the boundary to pixel coordinates with the dataset's own rowcol. It floors
     # to whole pixels, so pad the far edge by an extra pixel to cover the remainder.
-    rows_, cols_ = ee.rowcol([x for x, _ in boundary], [y for _, y in boundary])
+    rows_, cols_ = ee.cell.rowcol([x for x, _ in boundary], [y for _, y in boundary])
     x0 = max(0, int(np.min(cols_)) - 1)
     y0 = max(0, int(np.min(rows_)) - 1)
     x1 = min(ee.columns, int(np.max(cols_)) + 2)
@@ -726,7 +726,7 @@ def _read_mixed_resolution(
                 windowed = _window(single, window)
             finally:
                 single = None  # release the per-band EEDAI source
-        array = np.asarray(windowed.read_array())
+        array = np.asarray(windowed.io.read_array())
         layers.append(array if array.ndim == 2 else array[0])
         if reference is None:
             reference = windowed
@@ -915,7 +915,7 @@ def _apply_geometry(dataset: Dataset, geometry: object | None) -> Dataset:
     """
     if geometry is None:
         return dataset
-    return dataset.crop(mask=geometry)
+    return dataset.spatial.crop(mask=geometry)
 
 
 def _clip_mosaic_to_geometry(
@@ -940,7 +940,7 @@ def _clip_mosaic_to_geometry(
         return merged
     clipped = _apply_geometry(merged, geometry)
     tmp_clipped = f"{path}.cut.tif"
-    clipped.to_file(tmp_clipped)
+    clipped.io.to_file(tmp_clipped)
     clipped.close()
     merged.close()
     os.replace(tmp_clipped, str(path))
@@ -989,7 +989,7 @@ def _apply_nodata(
         # a tiled read keeps its bounded memory. An in-place tag would instead CreateCopy
         # the whole raster into RAM (MEM driver) and leave the on-disk file untagged.
         tagged_tmp = f"{backing}.nodata.tif"
-        tagged = dataset.change_no_data_value(nodata, path=tagged_tmp)
+        tagged = dataset.bands.change_no_data_value(nodata, path=tagged_tmp)
         tagged.close()
         dataset.close()
         os.replace(tagged_tmp, backing)
@@ -999,7 +999,7 @@ def _apply_nodata(
         if credentials is not None:
             _retain_credentials(reread, credentials)
         return reread
-    return dataset.change_no_data_value(nodata, inplace=True)
+    return dataset.bands.change_no_data_value(nodata, inplace=True)
 
 
 def _retain_credentials(obj: object, credentials: EarthEngineCredentials) -> object:
@@ -1330,7 +1330,7 @@ def _composite(
                 f"({band_count} vs {scene.band_count}); cannot composite."
             )
     nodatas = [template.no_data_value[index] for index in range(band_count)]
-    stack = np.stack([scene.read_array() for scene in windowed], axis=0)
+    stack = np.stack([scene.io.read_array() for scene in windowed], axis=0)
     if stack.ndim == 4:
         # (scenes, bands, rows, cols) — reduce each band with its own nodata.
         reduced = np.stack(
@@ -1434,7 +1434,7 @@ def _composite_read(
         )
     composite = _composite(windowed, reducer, credentials, geometry)
     if path is not None:
-        composite.to_file(str(path))
+        composite.io.to_file(str(path))
         composite = Dataset.read_file(str(path))
     return _retain_credentials(composite, credentials)
 
@@ -1664,7 +1664,7 @@ def _tiled_composite_read(
                     if tile_nodata is None:
                         tile_nodata = tile_ds.no_data_value[0]
                     tile_path = os.path.join(tmp_dir, f"tile_{index}.tif")
-                    tile_ds.to_file(tile_path)
+                    tile_ds.io.to_file(tile_path)
                     tile_ds.close()
                     tile_paths.append(tile_path)
             finally:
@@ -1816,7 +1816,7 @@ def _single_image_read(
     windowed_dataset = _apply_geometry(windowed_single, geometry)
     if path is not None:
         # Persist the windowed result and hand back a file-backed Dataset.
-        windowed_dataset.to_file(str(path))
+        windowed_dataset.io.to_file(str(path))
         windowed_dataset = Dataset.read_file(str(path))
     return _retain_credentials(windowed_dataset, credentials)
 
@@ -2017,7 +2017,7 @@ def _read_tile_with_halo(
     )
     grown_shape = (tile_rows + top + bottom, tile_cols + left + right)
     grown = _window(source, tile._replace(bbox=grown_bbox, shape=grown_shape))
-    array = np.asarray(grown.read_array())
+    array = np.asarray(grown.io.read_array())
     if array.ndim == 2:
         array = array[None, :, :]
     core = array[:, top : top + tile_rows, left : left + tile_cols]
@@ -2102,7 +2102,7 @@ def _tiled_windowed_read(
                 assert tile.bbox is not None and tile.shape is not None
                 tile_ds = _nodata_tile(source, tile.bbox, tile.shape, tile.crs, nodata)
             tile_path = os.path.join(tmp_dir, f"tile_{index}.tif")
-            tile_ds.to_file(tile_path)
+            tile_ds.io.to_file(tile_path)
             tile_ds.close()  # release the GDAL handle so the temp file can be removed
             tile_paths.append(tile_path)
         if not any_covered:

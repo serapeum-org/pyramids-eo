@@ -26,16 +26,15 @@ classifiers = [
 requires-python = ">= 3.11.5, <4"
 
 dependencies = [
-    # 0.80.0 dropped the [lazy] extra (#1569) this package's [lazy] forwards to; also the
-    # floor for #131's resident-collection reduction.
-    "pyramids-core >=0.80.0",
+    # Floor tracks core 0.83: engine accessors are the sole public API (#1647, #1626).
+    "pyramids-core >=0.83.0",
     "numpy >=2.0.0",
     "pyyaml >=6.0",
 ]
 
 [project.optional-dependencies]
 viz = [
-    "pyramids-core[viz]>=0.80.0",
+    "pyramids-core[viz]>=0.83.0",
     # Pillow <13 CVEs; arrives via the viz stack, so the floor sits on this extra.
     "pillow >=13.0.0",
 ]
@@ -69,8 +68,8 @@ dev = [
     "filelock >=4.2.1",
     # security floor (urllib3 PYSEC-2026-4175..4177), transitive via the HTTP stack
     "urllib3 >=2.8.0",
-    # security floor (virtualenv PYSEC-2026-4011..4014), transitive via pre-commit
-    "virtualenv >=21.7.13",
+    # security floor (virtualenv PYSEC-2026-4011..4014, -4402), transitive via pre-commit
+    "virtualenv >=21.14.13",
     "commitizen>=4.8.4",
     "mypy>=1.10.0",
     "types-PyYAML>=6.0.0",

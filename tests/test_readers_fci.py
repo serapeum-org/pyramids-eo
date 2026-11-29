@@ -66,7 +66,7 @@ class TestReadFci:
         bottom = _chunk(np.full((2, 3), 9.0), tlc=(0.0, 2.0))
         out = read_fci([top, bottom], "ir_105", calibrate=False)
         assert out.shape[-2:] == (4, 3), f"expected 4 stitched rows, got {out.shape}"
-        arr = out.read_array()
+        arr = out.io.read_array()
         assert np.allclose(arr[:2], 5.0), "top rows should be the first chunk"
         assert np.allclose(arr[2:], 9.0), "bottom rows should be the second chunk"
 
@@ -105,7 +105,7 @@ class TestReadFci:
         expected = radiance_to_brightness_temperature(
             radiance, ch.central_wavenumber_cm1, ch.alpha, ch.beta
         )
-        assert np.allclose(out.read_array(), expected), "BT calibration mismatch"
+        assert np.allclose(out.io.read_array(), expected), "BT calibration mismatch"
 
     def test_solar_channel_calibrated_to_reflectance(self):
         """A solar channel is calibrated to reflectance."""
@@ -113,7 +113,7 @@ class TestReadFci:
         out = read_fci([_chunk(radiance)], "vis_06")
         ch = _sensors.get_sensor("fci").get_channel("vis_06")
         expected = radiance_to_reflectance(radiance, ch.solar_irradiance)
-        assert np.allclose(out.read_array(), expected), "reflectance mismatch"
+        assert np.allclose(out.io.read_array(), expected), "reflectance mismatch"
 
     def test_channels_returns_dict(self):
         """`channels=[...]` returns a dict with each channel's own calibrated data.
@@ -129,14 +129,14 @@ class TestReadFci:
         assert set(out) == {"ir_105", "vis_06"}, "one entry per requested channel"
         ir = _sensors.get_sensor("fci").get_channel("ir_105")
         assert np.allclose(
-            out["ir_105"].read_array(),
+            out["ir_105"].io.read_array(),
             radiance_to_brightness_temperature(
                 data["ir_105"], ir.central_wavenumber_cm1, ir.alpha, ir.beta
             ),
         ), "ir_105 entry should be its own brightness temperature"
         vis = _sensors.get_sensor("fci").get_channel("vis_06")
         assert np.allclose(
-            out["vis_06"].read_array(),
+            out["vis_06"].io.read_array(),
             radiance_to_reflectance(data["vis_06"], vis.solar_irradiance),
         ), "vis_06 entry should be its own reflectance"
 
@@ -145,7 +145,7 @@ class TestReadFci:
         opener = _channel_opener({"ir_105": np.full((2, 2), 80.0)})
         single = read_fci(["c0.nc"], "ir_105", open_chunk=opener)
         multi = read_fci(["c0.nc"], channels=["ir_105"], open_chunk=opener)
-        assert np.allclose(multi["ir_105"].read_array(), single.read_array()), (
+        assert np.allclose(multi["ir_105"].io.read_array(), single.io.read_array()), (
             "channels=[...] must match calling per channel"
         )
 
@@ -180,7 +180,9 @@ class TestReadFci:
         """With calibrate=False the stitched raw radiance is returned."""
         radiance = np.full((2, 2), 42.0)
         out = read_fci([_chunk(radiance)], "ir_105", calibrate=False)
-        assert np.allclose(out.read_array(), 42.0), "raw radiance should pass through"
+        assert np.allclose(out.io.read_array(), 42.0), (
+            "raw radiance should pass through"
+        )
 
     def test_output_declares_nan_nodata(self):
         """The calibrated output declares NaN as its nodata (not the -9999 default)."""
@@ -201,7 +203,7 @@ class TestReadFci:
         south = _chunk(np.full((2, 3), 9.0), tlc=(0.0, 2.0))
         north = _chunk(np.full((2, 3), 5.0), tlc=(0.0, 4.0))
         out = read_fci([south, north], "ir_105", calibrate=False)
-        arr = out.read_array()
+        arr = out.io.read_array()
         assert np.allclose(arr[:2], 5.0), "top rows should be the north chunk"
         assert np.allclose(arr[2:], 9.0), "bottom rows should be the south chunk"
         assert out.geotransform == north.geotransform, (
@@ -252,7 +254,9 @@ class TestReadFci:
         """Per-granule coeffs override the registry solar irradiance."""
         radiance = np.full((2, 2), 100.0)
         out = read_fci([_chunk(radiance)], "vis_06", coeffs={"solar_irradiance": 500.0})
-        assert np.allclose(out.read_array(), radiance_to_reflectance(radiance, 500.0))
+        assert np.allclose(
+            out.io.read_array(), radiance_to_reflectance(radiance, 500.0)
+        )
 
     def test_coeffs_override_thermal_constants(self):
         """Per-granule coeffs override the registry Planck constants."""
@@ -263,7 +267,7 @@ class TestReadFci:
             coeffs={"central_wavenumber_cm1": 900.0, "alpha": 0.99, "beta": 0.5},
         )
         expected = radiance_to_brightness_temperature(radiance, 900.0, 0.99, 0.5)
-        assert np.allclose(out.read_array(), expected), "coeffs not preferred"
+        assert np.allclose(out.io.read_array(), expected), "coeffs not preferred"
 
     def test_coeffs_alpha_zero_not_coerced_to_one(self):
         """A coeffs alpha of 0 surfaces the invalid-alpha error (not silently 1.0)."""
@@ -281,7 +285,7 @@ class TestReadFci:
 
         out = read_fci(["chunk0.nc"], "ir_105", calibrate=False, open_chunk=_opener)
         assert captured == {"path": "chunk0.nc", "channel": "ir_105"}, captured
-        assert np.allclose(out.read_array(), 7.0), "opened chunk not used"
+        assert np.allclose(out.io.read_array(), 7.0), "opened chunk not used"
 
     def test_solar_channel_missing_irradiance_raises(self, monkeypatch):
         """A solar channel without solar_irradiance raises CalibrationError."""
@@ -377,7 +381,7 @@ class TestOpenFciL1cChunk:
         out = read_fci(
             ["chunk0.nc"], "ir_105", calibrate=False, open_chunk=open_fci_l1c_chunk
         )
-        assert np.allclose(out.read_array(), 80.0), "nested-opened radiance not used"
+        assert np.allclose(out.io.read_array(), 80.0), "nested-opened radiance not used"
         assert captured["name"] == "data/ir_105/measured/effective_radiance", captured
 
     def test_channel_with_braces_inserted_literally(self, monkeypatch):

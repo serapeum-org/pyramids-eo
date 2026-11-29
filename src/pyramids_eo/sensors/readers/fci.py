@@ -213,7 +213,7 @@ def read_fci(
         # were passed in (FCI files are commonly numbered south -> north).
         ordered = sorted(datasets, key=lambda ds: ds.geotransform[3], reverse=True)
         radiance = np.concatenate(
-            [np.asarray(ds.read_array(), dtype=float) for ds in ordered], axis=0
+            [np.asarray(ds.io.read_array(), dtype=float) for ds in ordered], axis=0
         )
         data = (
             calibrate_channel(

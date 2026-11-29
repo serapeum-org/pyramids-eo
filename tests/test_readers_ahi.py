@@ -580,7 +580,7 @@ class TestRadiance:
         path = fixture.write_granule(
             tmp_path, columns=2, lines=2, counts=counts, slope=0.5, intercept=-10.0
         )
-        values = parse_ahi_hsd(path).read_array()
+        values = parse_ahi_hsd(path).io.read_array()
         assert values.ravel() == pytest.approx([-10.0, -9.5, -9.0, -8.5])
 
     def test_masks_both_sentinel_counts(self, tmp_path):
@@ -588,7 +588,7 @@ class TestRadiance:
             [[10, fixture.ERROR_COUNT], [fixture.OUTSIDE_COUNT, 20]], dtype=np.uint16
         )
         path = fixture.write_granule(tmp_path, columns=2, lines=2, counts=counts)
-        values = parse_ahi_hsd(path).read_array()
+        values = parse_ahi_hsd(path).io.read_array()
         assert np.isnan(values[0, 1]), "the error-count pixel must be masked"
         assert np.isnan(values[1, 0]), "the outside-scan pixel must be masked"
         assert np.isfinite(values[0, 0]), f"valid pixel masked: {values[0, 0]}"
@@ -600,7 +600,7 @@ class TestRadiance:
         path = fixture.write_granule(
             tmp_path, columns=2, lines=3, counts=counts, slope=1.0, intercept=0.0
         )
-        values = parse_ahi_hsd(path).read_array()
+        values = parse_ahi_hsd(path).io.read_array()
         assert values[:, 0] == pytest.approx([1.0, 2.0, 3.0])
 
     def test_reads_a_bzip2_granule(self, tmp_path):
@@ -615,7 +615,7 @@ class TestRadiance:
             compress=True,
         )
         assert path.name.endswith(".DAT.bz2")
-        assert parse_ahi_hsd(path).read_array().ravel() == pytest.approx([7.0, 8.0])
+        assert parse_ahi_hsd(path).io.read_array().ravel() == pytest.approx([7.0, 8.0])
 
     def test_rejects_a_compressed_data_block(self, tmp_path):
         path = fixture.write_granule(tmp_path, compression=2)
@@ -667,7 +667,9 @@ class TestRadiance:
             intercept=0.0,
             data_length=4 * 8 * 2,
         )
-        assert parse_ahi_hsd(path).read_array() == pytest.approx(counts.astype(float))
+        assert parse_ahi_hsd(path).io.read_array() == pytest.approx(
+            counts.astype(float)
+        )
 
     def test_a_zero_declared_data_length_is_tolerated(self, tmp_path):
         """A granule leaving field 14 unset is decoded from block #2's grid.
@@ -687,7 +689,9 @@ class TestRadiance:
             intercept=0.0,
             data_length=0,
         )
-        assert parse_ahi_hsd(path).read_array() == pytest.approx(counts.astype(float))
+        assert parse_ahi_hsd(path).io.read_array() == pytest.approx(
+            counts.astype(float)
+        )
 
     def test_rejects_a_truncated_data_block(self, tmp_path):
         path = fixture.write_granule(tmp_path, columns=8, lines=4)
@@ -735,7 +739,7 @@ class TestCalibration:
             wavelength_um=wavelength,
             planck=(0.0, 1.0, 0.0),  # no correction: Tb == Te
         )
-        result = read_ahi(path, "B13").read_array()
+        result = read_ahi(path, "B13").io.read_array()
         assert float(result[0, 0]) == pytest.approx(temperature, rel=1e-9)
 
     def test_thermal_applies_the_granule_quadratic_correction(self, tmp_path):
@@ -755,7 +759,7 @@ class TestCalibration:
             planck=(c0, c1, c2),
         )
         expected = c0 + c1 * temperature + c2 * temperature**2
-        assert float(read_ahi(path, "B13").read_array()[0, 0]) == pytest.approx(
+        assert float(read_ahi(path, "B13").io.read_array()[0, 0]) == pytest.approx(
             expected, rel=1e-9
         )
 
@@ -771,7 +775,7 @@ class TestCalibration:
             slope=radiance / 1000,
             intercept=0.0,
         )
-        result = read_ahi(path, "B13").read_array()
+        result = read_ahi(path, "B13").io.read_array()
         assert np.isfinite(result[0, 0]), f"valid pixel lost: {result[0, 0]}"
         assert np.isnan(result[0, 1]), "the error-count pixel must stay masked"
 
@@ -790,7 +794,7 @@ class TestCalibration:
             intercept=0.0,
             albedo_coefficient=albedo_coefficient,
         )
-        result = read_ahi(path, "B03", sun_earth_distance=1.0).read_array()
+        result = read_ahi(path, "B03", sun_earth_distance=1.0).io.read_array()
         expected = math.pi * 100.0 * 1.0 / (1.0 / albedo_coefficient)
         assert float(result[0, 0]) == pytest.approx(expected)
 
@@ -804,8 +808,10 @@ class TestCalibration:
             slope=1.0,
             intercept=0.0,
         )
-        near = float(read_ahi(path, "B03", sun_earth_distance=1.0).read_array()[0, 0])
-        far = float(read_ahi(path, "B03", sun_earth_distance=1.1).read_array()[0, 0])
+        near = float(
+            read_ahi(path, "B03", sun_earth_distance=1.0).io.read_array()[0, 0]
+        )
+        far = float(read_ahi(path, "B03", sun_earth_distance=1.1).io.read_array()[0, 0])
         assert far == pytest.approx(near * 1.1**2)
 
     def test_calibrate_false_returns_the_raw_radiance(self, tmp_path):
@@ -818,7 +824,7 @@ class TestCalibration:
             slope=0.5,
             intercept=-1.0,
         )
-        values = read_ahi(path, "B13", calibrate=False).read_array()
+        values = read_ahi(path, "B13", calibrate=False).io.read_array()
         assert values.ravel() == pytest.approx([4.0, 9.0])
 
     def test_explicit_coeffs_route_through_the_registry_and_stay_physical(
@@ -844,13 +850,13 @@ class TestCalibration:
             intercept=0.0,
             wavelength_um=wavelength,
         )
-        granule = float(read_ahi(path, "B13").read_array()[0, 0])
+        granule = float(read_ahi(path, "B13").io.read_array()[0, 0])
         overridden = float(
             read_ahi(
                 path,
                 "B13",
                 coeffs={"central_wavenumber_cm1": 961.538, "alpha": 1.0, "beta": 0.0},
-            ).read_array()[0, 0]
+            ).io.read_array()[0, 0]
         )
         assert granule == pytest.approx(temperature, rel=1e-9)
         assert overridden == pytest.approx(temperature, abs=0.05), (
@@ -888,7 +894,7 @@ class TestThermalUnits:
             wavelength_um=wavelength_um,
         )
         source = parse_ahi_hsd(path)
-        result = float(read_ahi(source, band).read_array()[0, 0])
+        result = float(read_ahi(source, band).io.read_array()[0, 0])
         assert result == pytest.approx(temperature, abs=0.6), (
             f"{band} at {temperature} K came back as {result} K"
         )
@@ -946,7 +952,7 @@ class TestThermalUnits:
         result = float(
             read_ahi(
                 source, "B03", coeffs={"kind": "solar", "solar_irradiance": 400.0}
-            ).read_array()[0, 0]
+            ).io.read_array()[0, 0]
         )
         assert result == pytest.approx(math.pi * 100.0 / 400.0)
 
@@ -966,7 +972,7 @@ class TestThermalUnits:
         result = float(
             read_ahi(
                 path, "B13", coeffs={"kind": "solar", "solar_irradiance": 400.0}
-            ).read_array()[0, 0]
+            ).io.read_array()[0, 0]
         )
         assert result == pytest.approx(math.pi * 100.0 / 400.0)
 
@@ -1016,7 +1022,7 @@ class TestSegments:
             slope=1.0,
             intercept=0.0,
         )
-        values = read_ahi(paths, "B13", calibrate=False).read_array()
+        values = read_ahi(paths, "B13", calibrate=False).io.read_array()
         assert values.shape == (12, 5)
         # Each segment wrote its own constant count, so the rows prove placement.
         assert values[:, 0] == pytest.approx([1.0] * 4 + [2.0] * 4 + [3.0] * 4)
@@ -1031,7 +1037,7 @@ class TestSegments:
             intercept=0.0,
         )
         shuffled = [paths[2], paths[0], paths[1]]
-        values = read_ahi(shuffled, "B13", calibrate=False).read_array()
+        values = read_ahi(shuffled, "B13", calibrate=False).io.read_array()
         assert values[:, 0] == pytest.approx([1.0, 1.0, 2.0, 2.0, 3.0, 3.0])
 
     def test_the_stitched_grid_starts_at_the_first_segment(self, tmp_path):
@@ -1156,7 +1162,7 @@ class TestReadAhi:
         path = fixture.write_granule(
             tmp_path, band=7, columns=2, lines=1, slope=1.0, intercept=1.0
         )
-        assert read_ahi(path, calibrate=False).read_array().shape == (1, 2)
+        assert read_ahi(path, calibrate=False).io.read_array().shape == (1, 2)
 
     def test_a_requested_band_matching_the_granule_is_accepted(self, tmp_path):
         path = fixture.write_granule(tmp_path, band=7)
@@ -1196,7 +1202,7 @@ class TestReadAhi:
             dataset, "B03", coeffs={"kind": "solar", "solar_irradiance": 400.0}
         )
         assert result.geotransform == pytest.approx(dataset.geotransform)
-        assert result.read_array()[0, 0] == pytest.approx(math.pi * 100.0 / 400.0)
+        assert result.io.read_array()[0, 0] == pytest.approx(math.pi * 100.0 / 400.0)
 
     def test_the_result_keeps_the_geostationary_grid(self, tmp_path):
         path = fixture.write_granule(tmp_path, band=13, columns=3, lines=2)
@@ -1234,7 +1240,7 @@ class TestInternals:
             source, "B03", coeffs={"kind": "solar", "solar_irradiance": 400.0}
         )
         assert result.epsg == 4326
-        assert result.read_array()[0, 0] == pytest.approx(math.pi * 100.0 / 400.0)
+        assert result.io.read_array()[0, 0] == pytest.approx(math.pi * 100.0 / 400.0)
 
     def test_a_dataset_source_without_a_crs_is_wrapped_unchanged(self):
         """The CRS carry-over is unconditional, so a source without one still works.
@@ -1257,7 +1263,7 @@ class TestInternals:
         )
         assert not result.crs, f"a CRS was invented for the result: {result.crs!r}"
         assert result.geotransform == pytest.approx(source.geotransform)
-        assert result.read_array()[0, 0] == pytest.approx(math.pi * 100.0 / 400.0)
+        assert result.io.read_array()[0, 0] == pytest.approx(math.pi * 100.0 / 400.0)
 
 
 @pytest.mark.live
@@ -1280,7 +1286,7 @@ def test_read_ahi_real_granule():
     if not granules:
         pytest.skip("real AHI fixtures not available (set AHI_FIXTURES_DIR)")
     scene = read_ahi(str(granules[0]))
-    array = np.asarray(scene.read_array(), dtype=float)
+    array = np.asarray(scene.io.read_array(), dtype=float)
     finite = array[np.isfinite(array)]
     assert finite.size, "a real granule must decode some finite pixels"
     # Asserted on the MEDIAN alone, because every other summary statistic
@@ -1396,7 +1402,7 @@ def test_read_ahi_real_segments_stitch():
     )
 
     stitched = read_ahi(paths, calibrate=False)
-    array = np.asarray(stitched.read_array(), dtype=float)
+    array = np.asarray(stitched.io.read_array(), dtype=float)
     expected_rows = sum(headers[p].lines for p in paths)
     assert array.shape == (expected_rows, headers[paths[0]].columns), (
         f"expected {expected_rows} rows from {len(paths)} segments, got {array.shape}"
@@ -1417,7 +1423,7 @@ def test_read_ahi_real_segments_stitch():
     row = 0
     for path in paths:
         lines = headers[path].lines
-        alone = np.asarray(read_ahi(path, calibrate=False).read_array(), dtype=float)
+        alone = np.asarray(read_ahi(path, calibrate=False).io.read_array(), dtype=float)
         assert np.array_equal(array[row : row + lines], alone, equal_nan=True), (
             f"rows {row}-{row + lines} of the stitch are not segment "
             f"{headers[path].segment_number}'s own pixels; a segment was left "
@@ -1529,7 +1535,7 @@ def test_read_ahi_real_limb_segment_is_north_up():
         # from the sub-satellite line.
         if abs(offset) < header.lines * 2:
             continue
-        array = np.asarray(read_ahi(str(granule)).read_array(), dtype=float)
+        array = np.asarray(read_ahi(str(granule)).io.read_array(), dtype=float)
         edge = max(1, array.shape[0] // 10)
         top = 1.0 - float(np.isfinite(array[:edge]).mean())
         bottom = 1.0 - float(np.isfinite(array[-edge:]).mean())
@@ -1606,7 +1612,7 @@ def test_read_ahi_real_granule_block_five_units():
     assert math.isfinite(header.intercept), header.intercept
     # The two together must put a real scene in a terrestrial range.
     scene = read_ahi(str(granules[0]))
-    finite = np.asarray(scene.read_array(), dtype=float)
+    finite = np.asarray(scene.io.read_array(), dtype=float)
     finite = finite[np.isfinite(finite)]
     assert 180.0 < float(np.median(finite)) < 320.0, (
         f"median brightness temperature {np.median(finite)} is not terrestrial, "
@@ -1667,7 +1673,7 @@ class TestGranuleGovernsDecoding:
             error_count=60000,
             outside_count=60001,
         )
-        values = parse_ahi_hsd(path).read_array()
+        values = parse_ahi_hsd(path).io.read_array()
         assert np.isnan(values[0, 1]), "the granule's declared error count must mask"
         assert np.isnan(values[1, 0]), "the granule's declared outside count must mask"
         assert values[0, 0] == pytest.approx(10.0)
@@ -1686,7 +1692,7 @@ class TestGranuleGovernsDecoding:
             error_count=60000,
             outside_count=60001,
         )
-        values = parse_ahi_hsd(path).read_array()
+        values = parse_ahi_hsd(path).io.read_array()
         assert np.isfinite(values[0, 0]), "65535 must be ordinary data here"
         assert values[0, 0] == pytest.approx(65535.0)
         assert values[0, 1] == pytest.approx(65534.0)
@@ -1706,7 +1712,7 @@ class TestGranuleGovernsDecoding:
                 intercept=-10.0,
             )
         )
-        values = parse_ahi_hsd(path).read_array()
+        values = parse_ahi_hsd(path).io.read_array()
         assert values.ravel() == pytest.approx([40.0, 90.0, 140.0, 190.0])
 
     @pytest.mark.parametrize(
@@ -1738,7 +1744,7 @@ class TestSourceForms:
             slope=1.0,
             intercept=0.0,
         )
-        values = read_ahi(paths, "B13", calibrate=False).read_array()
+        values = read_ahi(paths, "B13", calibrate=False).io.read_array()
         assert values.shape == (3, 4)
 
     def test_an_iterator_of_segments_is_accepted(self, tmp_path):
@@ -1751,7 +1757,7 @@ class TestSourceForms:
             slope=1.0,
             intercept=0.0,
         )
-        values = read_ahi(iter(paths), "B13", calibrate=False).read_array()
+        values = read_ahi(iter(paths), "B13", calibrate=False).io.read_array()
         assert values.shape == (6, 3)
         assert values[:, 0] == pytest.approx([1.0, 1.0, 2.0, 2.0, 3.0, 3.0])
 
@@ -1764,12 +1770,12 @@ class TestSourceForms:
             slope=1.0,
             intercept=0.0,
         )
-        values = read_ahi(tuple(paths), "B13", calibrate=False).read_array()
+        values = read_ahi(tuple(paths), "B13", calibrate=False).io.read_array()
         assert values.shape == (4, 3)
 
     def test_a_string_path_is_accepted(self, tmp_path):
         path = fixture.write_granule(tmp_path, band=13, columns=2, lines=1)
-        assert read_ahi(str(path), calibrate=False).read_array().shape == (1, 2)
+        assert read_ahi(str(path), calibrate=False).io.read_array().shape == (1, 2)
 
     @pytest.mark.parametrize("source", [42, 4.5])
     def test_a_non_path_non_iterable_source_is_reported(self, source):
@@ -1816,8 +1822,8 @@ class TestCalibrationExtras:
             intercept=0.0,
             albedo_coefficient=0.0025,
         )
-        plain = float(read_ahi(path, "B03").read_array()[0, 0])
-        corrected = float(read_ahi(path, "B03", cos_sza=0.5).read_array()[0, 0])
+        plain = float(read_ahi(path, "B03").io.read_array()[0, 0])
+        corrected = float(read_ahi(path, "B03", cos_sza=0.5).io.read_array()[0, 0])
         assert corrected == pytest.approx(plain / 0.5)
 
     def test_cos_sza_at_the_terminator_is_nan(self, tmp_path):
@@ -1830,7 +1836,7 @@ class TestCalibrationExtras:
             slope=1.0,
             intercept=0.0,
         )
-        result = read_ahi(path, "B03", cos_sza=0.0).read_array()
+        result = read_ahi(path, "B03", cos_sza=0.0).io.read_array()
         assert np.isnan(result[0, 0]), "a non-positive cos(sza) has no reflectance"
 
     def test_non_positive_thermal_radiance_is_nan_not_an_error(self, tmp_path):
@@ -1844,7 +1850,7 @@ class TestCalibrationExtras:
             slope=1e-8,
             intercept=-1e-8,  # the first two pixels land <= 0
         )
-        result = read_ahi(path, "B13").read_array()
+        result = read_ahi(path, "B13").io.read_array()
         assert np.isnan(result[0, 0]), "zero radiance must be NaN"
         assert np.isfinite(result[0, 2]), f"positive radiance lost: {result[0, 2]}"
 
@@ -1942,8 +1948,8 @@ class TestSegmentIdentity:
         """
         paths = [self._segment(tmp_path / f"s{i}", i) for i in range(4)]
         middle = read_ahi(paths[1:3], calibrate=False)
-        assert middle.read_array().shape == (6, 4)
-        assert middle.read_array()[:, 0] == pytest.approx([2.0] * 3 + [3.0] * 3)
+        assert middle.io.read_array().shape == (6, 4)
+        assert middle.io.read_array()[:, 0] == pytest.approx([2.0] * 3 + [3.0] * 3)
         whole = read_ahi(paths, calibrate=False)
         dy = whole.geotransform[5]
         assert middle.geotransform[3] == pytest.approx(whole.geotransform[3] + 3 * dy)
@@ -1951,7 +1957,7 @@ class TestSegmentIdentity:
     def test_segments_of_one_acquisition_still_stitch(self, tmp_path):
         """The identity checks must not reject a legitimate set."""
         paths = [self._segment(tmp_path / f"s{i}", i) for i in range(4)]
-        values = read_ahi(paths, calibrate=False).read_array()
+        values = read_ahi(paths, calibrate=False).io.read_array()
         assert values.shape == (12, 4)
         assert values[:, 0] == pytest.approx(
             [1.0] * 3 + [2.0] * 3 + [3.0] * 3 + [4.0] * 3
@@ -2030,7 +2036,7 @@ class TestSlopeSign:
             slope=-1.0,
             intercept=100.0,
         )
-        values = parse_ahi_hsd(path).read_array()
+        values = parse_ahi_hsd(path).io.read_array()
         assert values.ravel() == pytest.approx([90.0, 80.0, 70.0])
 
     @pytest.mark.parametrize("magnitude", [1e-20, -1e-20, 0.0])
@@ -2092,7 +2098,7 @@ class TestKindValidation:
             coeffs["solar_irradiance"] = 400.0
         else:
             coeffs["central_wavenumber_cm1"] = 961.538
-        result = read_ahi(path, "B13", coeffs=coeffs).read_array()
+        result = read_ahi(path, "B13", coeffs=coeffs).io.read_array()
         assert np.isfinite(result).all(), result
 
     def test_the_kind_set_is_exactly_the_two_the_registry_knows(self):
@@ -2215,7 +2221,7 @@ class TestSegmentsOfOneAcquisitionDifferInStartTime:
         paths = self._set(
             tmp_path, starts=[base, base + 86.3 / 86400.0, base + 147.0 / 86400.0]
         )
-        values = read_ahi(paths, calibrate=False).read_array()
+        values = read_ahi(paths, calibrate=False).io.read_array()
         assert values.shape == (9, 4)
         assert values[:, 0] == pytest.approx([1.0] * 3 + [2.0] * 3 + [3.0] * 3)
 
@@ -2357,12 +2363,12 @@ class TestAcquisitionWindow:
     def test_a_real_scan_span_is_inside_the_window(self, tmp_path):
         """Measured segment 1 to segment 10 is 526.0 s, so that must be accepted."""
         paths = self._pair(tmp_path, apart_seconds=526.0)
-        assert read_ahi(paths, calibrate=False).read_array().shape == (6, 4)
+        assert read_ahi(paths, calibrate=False).io.read_array().shape == (6, 4)
 
     def test_twice_the_real_scan_span_is_still_inside(self, tmp_path):
         """Headroom for a slower scan than the one disk measured here."""
         paths = self._pair(tmp_path, apart_seconds=1052.0)
-        assert read_ahi(paths, calibrate=False).read_array().shape == (6, 4)
+        assert read_ahi(paths, calibrate=False).io.read_array().shape == (6, 4)
 
     def test_two_hours_apart_is_outside_the_window(self, tmp_path):
         """A window wide enough to admit this would admit unrelated scenes."""

@@ -186,7 +186,7 @@ class TestParseSeviriNative:
             offset=-10.456,
         )
         scene = parse_seviri_native(_write(tmp_path, "s.nat", payload), "IR_108")
-        array = np.asarray(scene.read_array(), dtype=float)
+        array = np.asarray(scene.io.read_array(), dtype=float)
         assert array.shape == (2, columns), "one row per present line record"
         assert np.allclose(array, 500 * 0.205 - 10.456), (
             "count -> radiance via slope/offset"
@@ -221,7 +221,7 @@ class TestParseSeviriNative:
             records=[(600, south), (601, north)], columns=columns, slope=1.0, offset=0.0
         )
         scene = parse_seviri_native(_write(tmp_path, "s.nat", payload), "IR_108")
-        array = np.asarray(scene.read_array(), dtype=float)
+        array = np.asarray(scene.io.read_array(), dtype=float)
         assert np.allclose(array[-1], 100.0), "the south line ends up on the bottom row"
         assert array[0, 0] == pytest.approx(300.0), (
             "west (storage-right) is on the left"
@@ -237,7 +237,7 @@ class TestParseSeviriNative:
         row[:4] = 0  # a space corner
         payload = _build_nat(records=[(600, row), (601, row)], columns=columns)
         scene = parse_seviri_native(_write(tmp_path, "s.nat", payload), "IR_108")
-        array = np.asarray(scene.read_array(), dtype=float)
+        array = np.asarray(scene.io.read_array(), dtype=float)
         assert np.isnan(array).sum() == 8, "the two zero-count runs map to NaN"
 
     def test_hrv_rejected(self):
@@ -350,7 +350,9 @@ class TestParseSeviriNative:
             + 17,  # several strides of trailer, as a real product has
         )
         scene = parse_seviri_native(_write(tmp_path, "full.nat", payload), "VIS006")
-        assert scene.read_array().shape == (columns, columns), "the full disk decodes"
+        assert scene.io.read_array().shape == (columns, columns), (
+            "the full disk decodes"
+        )
 
     def test_subsatellite_longitude_sets_crs(self, tmp_path):
         """A non-zero sub-satellite longitude is carried into the geostationary CRS."""
@@ -426,7 +428,7 @@ class TestLayoutOffsets:
             data[start : start + packed] = _pack_10bit(np.full(columns, 700, np.uint16))
         payload = bytes(mph) + bytes(header) + bytes(data)
         scene = parse_seviri_native(_write(tmp_path, "golden.nat", payload), "IR_108")
-        assert np.allclose(scene.read_array(), 700 * 0.5 - 2.0), (
+        assert np.allclose(scene.io.read_array(), 700 * 0.5 - 2.0), (
             "literal-offset granule decodes"
         )
 
@@ -447,7 +449,7 @@ class TestReadSeviri:
         expected = radiance_to_brightness_temperature(
             radiance, ch.central_wavenumber_cm1, ch.alpha, ch.beta
         )
-        assert np.allclose(out.read_array(), expected), "BT calibration mismatch"
+        assert np.allclose(out.io.read_array(), expected), "BT calibration mismatch"
 
     def test_solar_channel_calibrated_to_reflectance(self):
         """A solar channel (Dataset source) is calibrated to reflectance."""
@@ -455,12 +457,14 @@ class TestReadSeviri:
         out = read_seviri(_ds(radiance), "VIS006")
         ch = get_sensor("seviri").get_channel("VIS006")
         expected = radiance_to_reflectance(radiance, ch.solar_irradiance)
-        assert np.allclose(out.read_array(), expected), "reflectance mismatch"
+        assert np.allclose(out.io.read_array(), expected), "reflectance mismatch"
 
     def test_calibrate_false_returns_raw(self):
         """With calibrate=False the raw radiance is returned."""
         out = read_seviri(_ds(np.full((2, 2), 42.0)), "IR_108", calibrate=False)
-        assert np.allclose(out.read_array(), 42.0), "raw radiance should pass through"
+        assert np.allclose(out.io.read_array(), 42.0), (
+            "raw radiance should pass through"
+        )
 
     def test_geolocation_preserved(self):
         """A geographic (EPSG) source keeps its CRS + geotransform."""
@@ -485,7 +489,7 @@ class TestReadSeviri:
         expected = radiance_to_brightness_temperature(
             radiance, ch.central_wavenumber_cm1, ch.alpha, ch.beta
         )
-        assert np.allclose(out.read_array(), expected), (
+        assert np.allclose(out.io.read_array(), expected), (
             "native path should calibrate to BT"
         )
         assert out.epsg is None, "a geostationary grid has no EPSG code"
@@ -518,7 +522,7 @@ class TestReadSeviri:
 
         out = read_seviri("scene.nat", "IR_108", calibrate=False, parse=_parser)
         assert captured == {"path": "scene.nat", "channel": "IR_108"}, captured
-        assert np.allclose(out.read_array(), 7.0), "parsed radiance not used"
+        assert np.allclose(out.io.read_array(), 7.0), "parsed radiance not used"
 
     def test_unknown_channel_raises(self):
         """An unknown channel surfaces UnknownSensorError."""
@@ -535,7 +539,7 @@ class TestReadSeviri:
             coeffs={"central_wavenumber_cm1": 900.0, "alpha": 0.99, "beta": 0.5},
         )
         expected = radiance_to_brightness_temperature(radiance, 900.0, 0.99, 0.5)
-        assert np.allclose(out.read_array(), expected), "coeffs not preferred"
+        assert np.allclose(out.io.read_array(), expected), "coeffs not preferred"
 
 
 class TestCalibrateChannelCoeffs:
@@ -584,7 +588,7 @@ def test_read_seviri_real_granule():
     if not granules:
         pytest.skip("real SEVIRI fixtures not available (set SEVIRI_FIXTURES_DIR)")
     scene = read_seviri(str(granules[0]), "IR_108")
-    array = np.asarray(scene.read_array(), dtype=float)
+    array = np.asarray(scene.io.read_array(), dtype=float)
     finite = array[np.isfinite(array)]
     assert finite.min() > 180.0, f"BT min too low: {finite.min()}"
     assert finite.max() < 340.0, f"BT max too high: {finite.max()}"
@@ -615,7 +619,7 @@ def test_read_seviri_real_granule_absolute_geolocation():
 
     scene = read_seviri(str(granules[0]), "IR_108")
     gt = scene.geotransform
-    array = np.asarray(scene.read_array(), dtype=float)
+    array = np.asarray(scene.io.read_array(), dtype=float)
     _rows, cols = array.shape
     px = abs(gt[1])
     # The full-width west edge equals the published MSG full-disk extent.

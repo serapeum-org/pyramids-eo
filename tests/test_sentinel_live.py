@@ -199,7 +199,7 @@ def test_reflectance_is_physical_with_baseline_offset(scene):
     assert ds.band_count == 3
     assert ds.cell_size == 10.0
 
-    reflectance = np.asarray(ds.read_array(), dtype="float64")
+    reflectance = np.asarray(ds.io.read_array(), dtype="float64")
     finite = reflectance[np.isfinite(reflectance)]
     # Surface reflectance sits in [0, ~1.6]; a clear land scene is well inside it.
     assert finite.min() >= -0.2
@@ -208,8 +208,8 @@ def test_reflectance_is_physical_with_baseline_offset(scene):
     # Post-baseline-04.00 products carry scale 1/quant and a strictly negative
     # offset; a recent scene is always baseline >= 04.00, so 0.0 would mean the
     # offset was silently dropped.
-    assert ds.scale[0] == pytest.approx(1.0 / 10000.0)
-    assert ds.offset[0] < 0.0
+    assert ds.bands.scale[0] == pytest.approx(1.0 / 10000.0)
+    assert ds.bands.offset[0] < 0.0
 
 
 def test_cross_resolution_harmonise_onto_finest_grid(scene):
@@ -222,7 +222,7 @@ def test_cross_resolution_harmonise_onto_finest_grid(scene):
     # The resampled 20 m band (B11) must carry real values, not an empty grid.
     # Compare in the DN domain: ds is reflectance-tagged, so a default read
     # unpacks to physical and would never equal the raw DN no-data value.
-    b11 = np.asarray(ds.read_array(unpack=False))[1]
+    b11 = np.asarray(ds.io.read_array(unpack=False))[1]
     valid = b11[b11 != ds.no_data_value[1]]
     assert valid.size > 0, "harmonised B11 is entirely no-data"
     assert np.any(valid > 0), "harmonised B11 has no positive values"
@@ -242,7 +242,7 @@ def test_scl_masking_is_class_sensitive(scene):
     from pyramids_eo.sentinel.s2.masks import SclClass
 
     scl = np.asarray(
-        from_sentinel2(scene["path"], bands=["SCL"], bbox=scene["bbox"]).read_array()
+        from_sentinel2(scene["path"], bands=["SCL"], bbox=scene["bbox"]).io.read_array()
     )
     present = {int(c) for c in np.unique(scl)} - {int(SclClass.NODATA)}
     assert present, "window has no maskable SCL class"
@@ -263,13 +263,13 @@ def test_scl_masking_is_class_sensitive(scene):
     # quant (~ -0.1 on baseline >= 04.00), never equal to the raw no_data_value.
     present_nodata = int(
         np.count_nonzero(
-            np.asarray(masked_present.read_array(unpack=False))
+            np.asarray(masked_present.io.read_array(unpack=False))
             == masked_present.no_data_value[0]
         )
     )
     absent_nodata = int(
         np.count_nonzero(
-            np.asarray(masked_absent.read_array(unpack=False))
+            np.asarray(masked_absent.io.read_array(unpack=False))
             == masked_absent.no_data_value[0]
         )
     )

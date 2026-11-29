@@ -196,7 +196,7 @@ class TestOpenProduct:
         Dataset.from_array(
             arr=np.zeros((1, 4, 4), dtype="uint8"),
             geo_ref=GeoReference(geo=(0, 1, 0, 4, 0, -1), epsg=4326),
-        ).to_file(str(out))
+        ).io.to_file(str(out))
         with pytest.raises(UnsupportedProductError, match="not a Sentinel"):
             open_product(out)
 
@@ -384,9 +384,9 @@ class TestTagReflectance:
         # B1 (spectral) + SCL (auxiliary) as a writable 2-band selection.
         ds = sub.bands.select([1, 15])
         tagged = _scaling.tag_reflectance(ds, product)
-        assert tagged.scale[0] == pytest.approx(1.0 / product.quantification)
-        assert tagged.scale[1] == pytest.approx(1.0)
-        assert tagged.offset[1] == pytest.approx(0.0)
+        assert tagged.bands.scale[0] == pytest.approx(1.0 / product.quantification)
+        assert tagged.bands.scale[1] == pytest.approx(1.0)
+        assert tagged.bands.offset[1] == pytest.approx(0.0)
 
     def test_offsets_override_applied(self):
         """An explicit offsets list overrides the metadata-derived offset."""
@@ -394,7 +394,7 @@ class TestTagReflectance:
         sub = product.subdataset_for(60).open()
         ds = sub.bands.select([1, 2])
         _scaling.tag_reflectance(ds, product, offsets=[-1000.0, 0.0])
-        assert ds.offset[0] == pytest.approx(-1000.0 / product.quantification)
+        assert ds.bands.offset[0] == pytest.approx(-1000.0 / product.quantification)
 
     def test_stamp_baseline_swallows_write_failure(self):
         """`_stamp_baseline` never raises when the metadata write fails.
@@ -457,7 +457,7 @@ class TestSclMask:
         scl = np.zeros((4, 4), dtype="uint8")
         scl[0, 0] = int(SclClass.WATER)
         masked = scl_mask(ds, [SclClass.WATER], scl=scl)
-        assert masked.read_array()[0, 0] == 0
+        assert masked.io.read_array()[0, 0] == 0
 
     def test_tagged_dataset_masks_in_the_dn_domain(self):
         """A reflectance-tagged dataset is masked in DN, not in physical units.
@@ -477,9 +477,9 @@ class TestSclMask:
             arr=arr, geo_ref=GeoReference(geo=(0, 1, 0, 4, 0, -1), epsg=4326)
         )
         ds.no_data_value = [0]
-        ds.scale = [1.0 / 10000.0]
-        ds.offset = [0.0]
-        assert ds.read_array()[0, 0] == pytest.approx(0.5), (
+        ds.bands.scale = [1.0 / 10000.0]
+        ds.bands.offset = [0.0]
+        assert ds.io.read_array()[0, 0] == pytest.approx(0.5), (
             "precondition: a default read of a tagged dataset yields reflectance"
         )
 
@@ -487,14 +487,14 @@ class TestSclMask:
         scl[0, 0] = int(SclClass.WATER)
         masked = scl_mask(ds, [SclClass.WATER], scl=scl)
 
-        raw = masked.read_array(unpack=False)
+        raw = masked.io.read_array(unpack=False)
         assert raw.dtype == arr.dtype, f"dtype changed to {raw.dtype}"
         assert raw[0, 1] == 5000, f"unmasked DN altered: {raw[0, 1]}"
         assert raw[0, 0] == 0, f"masked pixel should hold the raw no-data: {raw[0, 0]}"
-        assert masked.scale[0] == pytest.approx(1.0 / 10000.0), (
+        assert masked.bands.scale[0] == pytest.approx(1.0 / 10000.0), (
             "the reflectance calibration must be carried onto the result"
         )
-        assert masked.read_array()[0, 1] == pytest.approx(0.5), (
+        assert masked.io.read_array()[0, 1] == pytest.approx(0.5), (
             "a default read must apply the calibration exactly once"
         )
 
@@ -547,7 +547,7 @@ class TestSclMask:
         scl = np.zeros((4, 4), dtype="uint8")
         scl[1, 1] = int(SclClass.WATER)
         masked = scl_mask(ds, [SclClass.WATER], scl=scl)
-        assert masked.read_array()[1, 1] == _masks._nodata_of(ds)
+        assert masked.io.read_array()[1, 1] == _masks._nodata_of(ds)
 
     @pytest.mark.parametrize(
         "nodata_values, expected",
@@ -575,14 +575,17 @@ class TestSclMask:
             display-only band-names failure is ignored.
         """
 
+        class _Bands:
+            def __init__(self, scale, offset):
+                self.scale = list(scale)
+                self.offset = list(offset)
+
         class _Source:
             band_names = ["a"]
-            scale = [1.0]
-            offset = [0.0]
+            bands = _Bands([1.0], [0.0])
 
         class _RejectsNames:
-            scale = [1.0]
-            offset = [0.0]
+            bands = _Bands([1.0], [0.0])
 
             def __setattr__(self, name, value):
                 if name == "band_names":
@@ -592,15 +595,17 @@ class TestSclMask:
         # band_names rejected -> swallowed, scale/offset copied fine.
         dest = _RejectsNames()
         _masks._carry_band_state(_Source(), dest)
-        assert dest.scale == [1.0]
+        assert dest.bands.scale == [1.0]
 
-        class _RejectsTags:
-            band_names = ["a"]
-
+        class _RejectBands:
             def __setattr__(self, name, value):
                 if name in ("scale", "offset"):
                     raise RuntimeError("read only")
                 object.__setattr__(self, name, value)
+
+        class _RejectsTags:
+            band_names = ["a"]
+            bands = _RejectBands()
 
         source, dest = _Source(), _RejectsTags()
         with pytest.raises(RuntimeError, match="read only"):
@@ -634,7 +639,7 @@ class TestReaderEdges:
         )
         cropped = from_sentinel2(_L2A, bands=["B04"], bbox=window)
         assert cropped.shape[2] < full.shape[2]
-        assert cropped.scale[0] == pytest.approx(1.0 / product.quantification)
+        assert cropped.bands.scale[0] == pytest.approx(1.0 / product.quantification)
 
     def test_bbox_and_reproject_keep_reflectance(self):
         """Reflectance survives a combined crop + reprojection."""
@@ -650,7 +655,7 @@ class TestReaderEdges:
         )
         out = from_sentinel2(_L2A, bands=["B04"], bbox=window, crs=4326)
         assert out.epsg == 4326
-        assert out.scale[0] == pytest.approx(1.0 / product.quantification)
+        assert out.bands.scale[0] == pytest.approx(1.0 / product.quantification)
 
     def test_mask_scl_on_product_without_scl_raises(self):
         """Requesting an SCL mask on L1C (no SCL band) raises ``ProductError``."""
@@ -763,7 +768,10 @@ class TestCoverageGaps:
         """`_find_scl_band` falls back to the display name when BANDNAME is absent."""
 
         class _DS:
-            band_metadata = [{}, {}]
+            class _Bands:
+                metadata = [{}, {}]
+
+            bands = _Bands()
             band_names = ["red", "SCL, Scene Classification"]
 
         assert _masks._find_scl_band(_DS()) == 1
@@ -772,7 +780,10 @@ class TestCoverageGaps:
         """`_find_scl_band` returns None when no band is SCL."""
 
         class _DS:
-            band_metadata = [{"BANDNAME": "B4"}]
+            class _Bands:
+                metadata = [{"BANDNAME": "B4"}]
+
+            bands = _Bands()
             band_names = ["B4"]
 
         assert _masks._find_scl_band(_DS()) is None

@@ -96,7 +96,7 @@ def _resolve_classes(classes: Sequence[SclClass | str | int]) -> set[int]:
 
 def _find_scl_band(dataset: Any) -> int | None:
     """Return the 0-based index of a band named ``SCL`` in ``dataset``, else None."""
-    for i, meta in enumerate(dataset.band_metadata):
+    for i, meta in enumerate(dataset.bands.metadata):
         if (meta.get("BANDNAME") or "").strip().upper() == "SCL":
             return i
     for i, name in enumerate(dataset.band_names):
@@ -147,7 +147,7 @@ def scl_mask(
     # carries the scale/offset onto the result. pyramids >=0.62 unpacks by
     # default, so a caller masking an already-tagged dataset would otherwise get
     # reflectance here and have the calibration applied a second time.
-    data = np.asarray(dataset.read_array(unpack=False))
+    data = np.asarray(dataset.io.read_array(unpack=False))
     if data.ndim == 2:
         data = data[np.newaxis, ...]
     if scl_array.shape != data.shape[-2:]:
@@ -180,11 +180,11 @@ def _scl_array(dataset: Any, scl: Any) -> np.ndarray:
                 "no SCL band in the dataset and no `scl=` given; "
                 "read a subdataset that contains SCL (20 m / 60 m), or pass scl="
             )
-        return np.asarray(dataset.read_array(band=idx, unpack=False))
+        return np.asarray(dataset.io.read_array(band=idx, unpack=False))
     if isinstance(scl, np.ndarray):
         return scl
     # Assume a pyramids Dataset (single band).
-    return np.asarray(scl.read_array(band=0, unpack=False))
+    return np.asarray(scl.io.read_array(band=0, unpack=False))
 
 
 def _nodata_of(dataset: Any) -> float:
@@ -207,5 +207,5 @@ def _carry_band_state(source: Any, dest: Any) -> None:
         dest.band_names = list(source.band_names)
     except (RuntimeError, ValueError, TypeError):
         pass  # band names are display-only
-    dest.scale = list(source.scale)
-    dest.offset = list(source.offset)
+    dest.bands.scale = list(source.bands.scale)
+    dest.bands.offset = list(source.bands.offset)

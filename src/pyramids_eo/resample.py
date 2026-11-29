@@ -74,7 +74,7 @@ def to_area(
             ...     geo_ref=GeoReference(top_left_corner=(0.0, 2.0), cell_size=1.0, epsg=4326),
             ... )
             >>> out = to_area(src, 4326, (0.0, 0.0, 2.0, 2.0), 4, 4)
-            >>> out.read_array().shape
+            >>> out.io.read_array().shape
             (4, 4)
 
             ```

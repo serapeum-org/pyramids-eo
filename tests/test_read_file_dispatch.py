@@ -35,7 +35,7 @@ def test_explicit_driver_routes_into_seviri():
         open_options={"channel": "IR_108", "calibrate": False, "parse": _parser},
     )
     assert isinstance(out, Dataset)
-    assert np.allclose(out.read_array(), 7.0), (
+    assert np.allclose(out.io.read_array(), 7.0), (
         "driver output should carry the decoded radiance"
     )
 
@@ -47,7 +47,7 @@ def test_can_open_fallback_routes_into_seviri():
         open_options={"channel": "IR_108", "calibrate": False, "parse": _parser},
     )
     assert isinstance(out, Dataset)
-    assert np.allclose(out.read_array(), 7.0)
+    assert np.allclose(out.io.read_array(), 7.0)
 
 
 def test_dispatch_matches_the_facade():
@@ -60,7 +60,7 @@ def test_dispatch_matches_the_facade():
         open_options={"channel": "IR_108", "calibrate": False, "parse": _parser},
     )
     via_facade = read_seviri("scene.nat", "IR_108", calibrate=False, parse=_parser)
-    assert np.allclose(via_dispatch.read_array(), via_facade.read_array())
+    assert np.allclose(via_dispatch.io.read_array(), via_facade.io.read_array())
 
 
 def test_ee_source_routes_into_earthengine_via_open_options(monkeypatch):

@@ -130,7 +130,7 @@ class TestAlphaOverlayDataset:
         assert isinstance(out, Dataset), f"expected a Dataset, got {type(out)}"
         assert out.epsg == 4326, f"CRS should be preserved, got {out.epsg}"
         assert out.geotransform == fg.geotransform, "geotransform should be preserved"
-        assert np.allclose(out.read_array().reshape(3, -1)[:, 0], [0.5, 0.0, 0.5])
+        assert np.allclose(out.io.read_array().reshape(3, -1)[:, 0], [0.5, 0.0, 0.5])
 
     def test_array_inputs_return_ndarray(self):
         """Plain arrays return an ndarray, not a Dataset."""

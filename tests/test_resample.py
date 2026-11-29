@@ -24,7 +24,7 @@ def _gradient(bands: int = 1, rows: int = 8, cols: int = 8) -> Dataset:
 
 def _shape(dataset: Dataset) -> tuple[int, ...]:
     """The read_array shape of a Dataset."""
-    return np.asarray(dataset.read_array()).shape
+    return np.asarray(dataset.io.read_array()).shape
 
 
 class TestToAreaGrid:
@@ -43,8 +43,8 @@ class TestToAreaGrid:
     def test_bilinear_differs_from_nearest(self):
         """On a gradient, bilinear upsampling differs from nearest."""
         args = (_gradient(), 4326, (0.0, 0.0, 8.0, 8.0), 16, 16)
-        near = np.asarray(to_area(*args, method="nearest").read_array())
-        bilin = np.asarray(to_area(*args, method="bilinear").read_array())
+        near = np.asarray(to_area(*args, method="nearest").io.read_array())
+        bilin = np.asarray(to_area(*args, method="bilinear").io.read_array())
         assert not np.allclose(near, bilin), "bilinear should smooth the gradient"
 
 
@@ -62,7 +62,7 @@ class TestToAreaBandsAndTypes:
     def test_dtype_preserved(self):
         """The output keeps the source dtype (float64)."""
         out = to_area(_gradient(), 4326, (0.0, 0.0, 8.0, 8.0), 8, 8)
-        assert np.asarray(out.read_array()).dtype == np.float64, "dtype changed"
+        assert np.asarray(out.io.read_array()).dtype == np.float64, "dtype changed"
 
     def test_source_without_nodata_warps(self):
         """A source with no nodata warps without passing srcNodata/dstNodata."""
@@ -85,7 +85,7 @@ class TestToAreaBandsAndTypes:
             no_data_value=np.nan,
         )
         out = to_area(ds, 4326, (0.0, 0.0, 8.0, 8.0), 8, 8, method="nearest")
-        assert np.isnan(np.asarray(out.read_array())).any(), "nodata NaN lost"
+        assert np.isnan(np.asarray(out.io.read_array())).any(), "nodata NaN lost"
 
 
 class TestToAreaCrs:
