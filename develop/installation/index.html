@@ -64,7 +64,7 @@
     
     
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -1625,7 +1625,7 @@ those libraries — so <code>pip install pyramids-eo</code> works out of the box
 <li><code>viz</code>: installs <code>pyramids-core[viz]</code> (plotting and quick-look composites via cleopatra).</li>
 <li><code>lazy</code>: installs the <a href="https://pypi.org/project/pyramids-lazy/"><code>pyramids-lazy</code></a> plugin, which
   brings the dask array stack. Needed for any <code>DatasetCollection.data</code> access on a multi-scene
-  collection — the <code>reduce_time</code> / <code>mean</code> / <code>min</code> / <code>max</code> / <code>sum</code> reducers all read <code>.data</code>, as
+  collection — the <code>resample</code> / <code>mean</code> / <code>min</code> / <code>max</code> / <code>sum</code> reducers all read <code>.data</code>, as
   does the Sentinel-2 reader's collection. A bare install raises a clear error there and nowhere
   else.</li>
 </ul>
