@@ -64,8 +64,8 @@ dev = [
     "jupyter-server >=2.21.0",
     # security floor (tornado CVEs), transitive via the jupyter stack
     "tornado >=6.6",
-    # security floor (filelock CVEs), transitive via virtualenv / pre-commit
-    "filelock >=4.2.1",
+    # security floor (filelock CVE-2026-144333..144404), transitive via virtualenv / pre-commit
+    "filelock >=4.3.0",
     # security floor (urllib3 PYSEC-2026-4175..4177), transitive via the HTTP stack
     "urllib3 >=2.8.0",
     # security floor (virtualenv PYSEC-2026-4011..4014, -4402), transitive via pre-commit
