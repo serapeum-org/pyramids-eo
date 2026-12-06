@@ -26,15 +26,15 @@ classifiers = [
 requires-python = ">= 3.11.5, <4"
 
 dependencies = [
-    # Floor tracks core 0.83: engine accessors are the sole public API (#1647, #1626).
-    "pyramids-core >=0.83.0",
+    # Floor tracks core 0.86: to_crs(multithread=) replaces the deprecated warped_view (#1727).
+    "pyramids-core >=0.86.0",
     "numpy >=2.0.0",
     "pyyaml >=6.0",
 ]
 
 [project.optional-dependencies]
 viz = [
-    "pyramids-core[viz]>=0.83.0",
+    "pyramids-core[viz]>=0.86.0",
     # Pillow <13 CVEs; arrives via the viz stack, so the floor sits on this extra.
     "pillow >=13.0.0",
 ]

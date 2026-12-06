@@ -22,7 +22,7 @@ def _resample_to(band: Any, reference: Any, method: str | None) -> Any:
         reference: The reference-grid `Dataset`.
         method: `None` / `"nearest"` uses `Dataset.align` (exact reference grid,
             nearest-neighbour); any other value (e.g. `"bilinear"`, `"cubic"` for
-            continuous radiometric bands) warps with `warped_view` and then snaps
+            continuous radiometric bands) warps with `to_crs` and then snaps
             to the reference's exact grid via `align`.
 
     Returns:
@@ -31,13 +31,14 @@ def _resample_to(band: Any, reference: Any, method: str | None) -> Any:
     if method is None or method == "nearest":
         return band.spatial.align(reference)
     crs = reference.epsg if reference.epsg is not None else reference.crs
-    warped = band.spatial.warped_view(
+    warped = band.spatial.to_crs(
         crs,
         method=method,
         cell_size=reference.cell_size,
         bbox=tuple(reference.total_bounds),
+        multithread=True,
     )
-    # warped_view derives its grid from bbox + cell size, which can land off the
+    # to_crs derives the warped grid from bbox + cell size, which can land off the
     # reference by a pixel for non-integer ratios / rounding; align snaps it to
     # the reference's exact rows/columns so multi-band harmonisation stays
     # co-registered.
@@ -54,7 +55,7 @@ def harmonise(bands: Any, reference: Any, *, method: str | None = None) -> Any:
         reference: A pyramids `Dataset` whose grid every band is aligned to.
         method: Resampling method. `None` (default) / `"nearest"` uses
             `Dataset.align` (nearest-neighbour onto the exact reference grid); any
-            other value (e.g. `"bilinear"`, `"cubic"`) uses `warped_view` onto the
+            other value (e.g. `"bilinear"`, `"cubic"`) uses `to_crs` onto the
             reference's CRS + cell size + bbox — preferable for continuous
             reflectance / brightness-temperature bands.
 

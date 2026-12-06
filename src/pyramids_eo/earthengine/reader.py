@@ -2542,7 +2542,7 @@ def collection_from_earthengine(
         A pyramids :class:`~pyramids.dataset.DatasetCollection`, one timestep per
         scene, with the acquisition times as its time axis. The scenes are held in
         memory (``files is None``), which `pyramids-core` >= 0.73.0 reduces directly:
-        ``reduce_time`` and ``mean`` / ``min`` / ``max`` / ``sum`` need no spill to
+        ``resample`` and ``mean`` / ``min`` / ``max`` / ``sum`` need no spill to
         disk. Two caveats:
 
         * **Gaps must be ``NaN`` first.** Those reductions do not mask the scenes'
