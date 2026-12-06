@@ -4716,7 +4716,7 @@ from untrusted input.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>reduce_time</code> and <code>mean</code> / <code>min</code> / <code>max</code> / <code>sum</code> need no spill to</p>
+                <p><code>resample</code> and <code>mean</code> / <code>min</code> / <code>max</code> / <code>sum</code> need no spill to</p>
               </div>
             </td>
           </tr>
@@ -5071,7 +5071,7 @@ matched no scenes.</p>
 <a id="__codelineno-0-2542" name="__codelineno-0-2542"></a><span class="sd">        A pyramids :class:`~pyramids.dataset.DatasetCollection`, one timestep per</span>
 <a id="__codelineno-0-2543" name="__codelineno-0-2543"></a><span class="sd">        scene, with the acquisition times as its time axis. The scenes are held in</span>
 <a id="__codelineno-0-2544" name="__codelineno-0-2544"></a><span class="sd">        memory (``files is None``), which `pyramids-core` &gt;= 0.73.0 reduces directly:</span>
-<a id="__codelineno-0-2545" name="__codelineno-0-2545"></a><span class="sd">        ``reduce_time`` and ``mean`` / ``min`` / ``max`` / ``sum`` need no spill to</span>
+<a id="__codelineno-0-2545" name="__codelineno-0-2545"></a><span class="sd">        ``resample`` and ``mean`` / ``min`` / ``max`` / ``sum`` need no spill to</span>
 <a id="__codelineno-0-2546" name="__codelineno-0-2546"></a><span class="sd">        disk. Two caveats:</span>
 <a id="__codelineno-0-2547" name="__codelineno-0-2547"></a>
 <a id="__codelineno-0-2548" name="__codelineno-0-2548"></a><span class="sd">        * **Gaps must be ``NaN`` first.** Those reductions do not mask the scenes'</span>
@@ -8617,7 +8617,7 @@ from untrusted input.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p><code>reduce_time</code> and <code>mean</code> / <code>min</code> / <code>max</code> / <code>sum</code> need no spill to</p>
+                <p><code>resample</code> and <code>mean</code> / <code>min</code> / <code>max</code> / <code>sum</code> need no spill to</p>
               </div>
             </td>
           </tr>
@@ -8972,7 +8972,7 @@ matched no scenes.</p>
 <a id="__codelineno-0-2542" name="__codelineno-0-2542"></a><span class="sd">        A pyramids :class:`~pyramids.dataset.DatasetCollection`, one timestep per</span>
 <a id="__codelineno-0-2543" name="__codelineno-0-2543"></a><span class="sd">        scene, with the acquisition times as its time axis. The scenes are held in</span>
 <a id="__codelineno-0-2544" name="__codelineno-0-2544"></a><span class="sd">        memory (``files is None``), which `pyramids-core` &gt;= 0.73.0 reduces directly:</span>
-<a id="__codelineno-0-2545" name="__codelineno-0-2545"></a><span class="sd">        ``reduce_time`` and ``mean`` / ``min`` / ``max`` / ``sum`` need no spill to</span>
+<a id="__codelineno-0-2545" name="__codelineno-0-2545"></a><span class="sd">        ``resample`` and ``mean`` / ``min`` / ``max`` / ``sum`` need no spill to</span>
 <a id="__codelineno-0-2546" name="__codelineno-0-2546"></a><span class="sd">        disk. Two caveats:</span>
 <a id="__codelineno-0-2547" name="__codelineno-0-2547"></a>
 <a id="__codelineno-0-2548" name="__codelineno-0-2548"></a><span class="sd">        * **Gaps must be ``NaN`` first.** Those reductions do not mask the scenes'</span>
