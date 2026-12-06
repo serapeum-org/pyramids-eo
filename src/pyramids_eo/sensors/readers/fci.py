@@ -3,7 +3,7 @@
 `read_fci` stitches a channel across the ~40 NetCDF chunks of one FCI repeat
 cycle, calibrates the raw radiance to reflectance / brightness temperature via
 the sensor registry, and returns a geolocated pyramids `Dataset` ready for
-`to_crs` / `warped_view`.
+`to_crs`.
 
 Warning:
     The zero-config default (`_default_open_chunk`) assumes each chunk exposes

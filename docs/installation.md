@@ -20,7 +20,7 @@ pip install pyramids-eo
 - `viz`: installs `pyramids-core[viz]` (plotting and quick-look composites via cleopatra).
 - `lazy`: installs the [`pyramids-lazy`](https://pypi.org/project/pyramids-lazy/) plugin, which
   brings the dask array stack. Needed for any `DatasetCollection.data` access on a multi-scene
-  collection — the `reduce_time` / `mean` / `min` / `max` / `sum` reducers all read `.data`, as
+  collection — the `resample` / `mean` / `min` / `max` / `sum` reducers all read `.data`, as
   does the Sentinel-2 reader's collection. A bare install raises a clear error there and nowhere
   else.
 

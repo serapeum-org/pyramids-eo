@@ -1393,7 +1393,7 @@ class TestCollectionFromEarthengine:
         Test scenario:
             The reader hands back a collection backed by resident scenes
             (`datasets=`, so `files is None`). Before pyramids-core 0.73.0
-            (pyramids #1412), `DatasetCollection.data` — which `reduce_time` and
+            (pyramids #1412), `DatasetCollection.data` — which `resample` and
             the associative reducers read — refused that with
             `RuntimeError: ... requires a file-backed collection`, so every
             multi-scene composite failed. Reducing here pins the integration
@@ -1410,7 +1410,7 @@ class TestCollectionFromEarthengine:
             "the reader returns resident scenes; this test exists to prove such a "
             "collection is reducible (#131)"
         )
-        windows = dc.reduce_time(list(dc.time), freq="1MS", op="mean")
+        windows = dc.resample(list(dc.time), freq="1MS", op="mean")
         assert len(windows) == 1, f"expected one June window, got {len(windows)}"
         _label, reduced = windows[0]
         values = reduced.io.read_array()
@@ -1437,8 +1437,8 @@ class TestCollectionFromEarthengine:
 
         Test scenario:
             `mean` / `min` / `max` / `sum` read `DatasetCollection.data` just as
-            `reduce_time` does, so each one used to raise on the reader's in-memory
-            collection. Covers the whole set the issue names, not only `reduce_time`.
+            `resample` does, so each one used to raise on the reader's in-memory
+            collection. Covers the whole set the issue names, not only `resample`.
         """
         dc = collection_from_earthengine(
             "COPERNICUS/S2_SR_HARMONIZED",
@@ -1468,7 +1468,7 @@ class TestCollectionFromEarthengine:
             bucketing a single-window case cannot: it pins that the reader's `time`
             axis is correctly *paired* with each scene's pixels, since a mispaired
             axis would land a value in the wrong day. It does not pin discovery
-            order — `reduce_time` returns windows sorted by label, so reversing the
+            order — `resample` returns windows sorted by label, so reversing the
             scene order yields the same output (verified).
         """
         dc = collection_from_earthengine(
@@ -1477,7 +1477,7 @@ class TestCollectionFromEarthengine:
             start="2024-06-01",
             end="2024-06-30",
         )
-        windows = dc.reduce_time(list(dc.time), freq="1D", op="mean")
+        windows = dc.resample(list(dc.time), freq="1D", op="mean")
         assert len(windows) == 3, f"expected one window per scene, got {len(windows)}"
         paired = {
             str(label)[:10]: reduced.io.read_array().ravel()[0]
