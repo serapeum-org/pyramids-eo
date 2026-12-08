@@ -30,12 +30,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: serapeum-org/github-actions/actions/mkdocs-deploy@e65132ca10fc27245cfd787c2148ddac3b44e668  # mkdocs/v1.6.0
+      - uses: serapeum-org/github-actions/actions/mkdocs-deploy@71653ea9fc52dff9166b270614a41d7e42b3453a  # mkdocs/v2.0.0
         with:
           trigger: 'pull_request'
           package-manager: 'pixi'
           install-groups: 'docs'
-          deploy-token: ${{ secrets.ACTIONS_DEPLOY_TOKEN }}
+          package-manager-version: 'v0.73.0'
 
   deploy-main:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -47,16 +47,16 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 0
-    - uses: serapeum-org/github-actions/actions/mkdocs-deploy@e65132ca10fc27245cfd787c2148ddac3b44e668  # mkdocs/v1.6.0
+    - uses: serapeum-org/github-actions/actions/mkdocs-deploy@71653ea9fc52dff9166b270614a41d7e42b3453a  # mkdocs/v2.0.0
       with:
         trigger: 'main'
         package-manager: 'pixi'
         install-groups: 'docs'
-        deploy-token: ${{ secrets.ACTIONS_DEPLOY_TOKEN }}
+        package-manager-version: 'v0.73.0'
 
   deploy-release:
     # Security: when triggered via `workflow_run`, require that the upstream workflow ran from the base
-    # repository (not a fork) so untrusted code can never run in a context that holds ACTIONS_DEPLOY_TOKEN.
+    # repository (not a fork) so untrusted code can never run in a job that holds contents: write on gh-pages.
     if: >-
       github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository
@@ -134,12 +134,12 @@ jobs:
         fi
         echo "tag=$VERSION" >> "$GITHUB_OUTPUT"
 
-    - uses: serapeum-org/github-actions/actions/mkdocs-deploy@e65132ca10fc27245cfd787c2148ddac3b44e668  # mkdocs/v1.6.0
+    - uses: serapeum-org/github-actions/actions/mkdocs-deploy@71653ea9fc52dff9166b270614a41d7e42b3453a  # mkdocs/v2.0.0
       if: steps.ref.outputs.skip != 'true'
       with:
         trigger: 'release'
         package-manager: 'pixi'
         install-groups: "docs"
-        deploy-token: ${{ secrets.ACTIONS_DEPLOY_TOKEN }}
+        package-manager-version: 'v0.73.0'
         release-tag: ${{ steps.version.outputs.tag }}
         mike-alias: 'latest'

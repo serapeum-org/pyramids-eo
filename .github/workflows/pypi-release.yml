@@ -123,10 +123,13 @@ jobs:
 
       - name: Build and publish sdist + pure wheel
         if: steps.ref.outputs.skip != 'true'
-        uses: serapeum-org/github-actions/actions/release/pypi@e65132ca10fc27245cfd787c2148ddac3b44e668  # pypi-release/v1.6.0
+        uses: serapeum-org/github-actions/actions/release/pypi@ef83a5f05b2d450406dc1da3c91dfa5e3f7701da  # pypi-release/v1.1.0
         with:
           pypi-username: __token__
           pypi-password: ${{ secrets.PYPI_PUBLISH }}
           package-manager: 'pixi'
+          # pypi-release/v1.1.0 added this input; pin it to the version every other workflow in this
+          # repo uses, so the publish never runs a floating pixi against a v0.73.0-written pixi.lock.
+          package-manager-version: 'v0.73.0'
           install-groups: 'dev'
           verify-lock: 'false'
