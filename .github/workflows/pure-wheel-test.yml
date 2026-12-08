@@ -36,7 +36,7 @@ jobs:
           environments: dev
           activate-environment: dev
           cache: true
-          version: v0.73.0
+          version: v0.84.2
 
       - name: Build wheel
         run: pixi run --frozen -e dev python -m build --wheel --outdir dist/

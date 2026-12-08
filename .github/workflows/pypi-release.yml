@@ -129,7 +129,8 @@ jobs:
           pypi-password: ${{ secrets.PYPI_PUBLISH }}
           package-manager: 'pixi'
           # pypi-release/v1.1.0 added this input; pin it to the version every other workflow in this
-          # repo uses, so the publish never runs a floating pixi against a v0.73.0-written pixi.lock.
-          package-manager-version: 'v0.73.0'
+          # repo uses, so the publish runs a known pixi rather than whatever `latest` resolves to on
+          # the day. v0.84.2 is also the version pixi.lock is authored with locally.
+          package-manager-version: 'v0.84.2'
           install-groups: 'dev'
           verify-lock: 'false'

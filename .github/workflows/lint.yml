@@ -24,7 +24,7 @@ jobs:
         with:
           environments: dev
           cache: true
-          version: v0.73.0
+          version: v0.84.2
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -60,7 +60,7 @@ jobs:
           environments: dev
           activate-environment: dev
           cache: true
-          version: v0.73.0
+          version: v0.84.2
 
       - name: Doctests (src)
         # MPLBACKEND=Agg forces the headless matplotlib backend so no example opens

@@ -35,7 +35,7 @@ jobs:
           trigger: 'pull_request'
           package-manager: 'pixi'
           install-groups: 'docs'
-          package-manager-version: 'v0.73.0'
+          package-manager-version: 'v0.84.2'
 
   deploy-main:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -52,7 +52,7 @@ jobs:
         trigger: 'main'
         package-manager: 'pixi'
         install-groups: 'docs'
-        package-manager-version: 'v0.73.0'
+        package-manager-version: 'v0.84.2'
 
   deploy-release:
     # Security: when triggered via `workflow_run`, require that the upstream workflow ran from the base
@@ -140,6 +140,6 @@ jobs:
         trigger: 'release'
         package-manager: 'pixi'
         install-groups: "docs"
-        package-manager-version: 'v0.73.0'
+        package-manager-version: 'v0.84.2'
         release-tag: ${{ steps.version.outputs.tag }}
         mike-alias: 'latest'
