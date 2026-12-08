@@ -78,21 +78,6 @@ jobs:
             exit 1
           fi
 
-      - name: Verify the repo allows merge commits
-        # The release PR must be merged with a MERGE COMMIT so the tagged bump commit lands on main as an
-        # ancestor; a squash merge rewrites the SHA and orphans the tag. Fail fast here, before any branch,
-        # bump or tag is cut, if merge commits are disabled.
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPOSITORY: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          ALLOWED=$(gh api "repos/${REPOSITORY}" --jq '.allow_merge_commit')
-          echo "allow_merge_commit: ${ALLOWED}"
-          if [ "${ALLOWED}" != "true" ]; then
-            echo "::error::Enable 'Allow merge commits' (Settings>General) or the release tag orphans off main"
-            exit 1
-          fi
 
       - name: Checkout main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -262,15 +247,36 @@ jobs:
           if-no-files-found: error
 
       # Open the release PR into main. It is MERGED MANUALLY: main's ruleset requires a review, so the
-      # workflow cannot land the merge unattended. Merge it with a MERGE COMMIT (not squash) so the tagged
-      # bump commit stays an ancestor of main. RECOVERY: do NOT re-run a failed release. "Re-run failed jobs"
-      # keeps prepare's branch but re-bumps the already-bumped tree / collides on the existing tag; "Re-run all
-      # jobs" cuts a fresh auto-branch. Either way: delete the failed release's branch + tag, then dispatch anew.
+      # workflow cannot land the merge unattended.
+      #
+      # EVERY TAG THIS WORKFLOW CUTS IS ORPHANED OFF MAIN, and that is the known outcome today. main's
+      # ruleset sets allowed_merge_methods: ["squash"], so the squash that lands this PR rewrites the commit
+      # SHA and the tag is left on a commit that is not an ancestor of main (check with
+      # `git merge-base --is-ancestor <tag> origin/main`). The repository-level allow_merge_commit flag is
+      # `true`, which is why an earlier version of this workflow gated on it and passed -- that flag does not
+      # see the ruleset, so the check promised a merge the ruleset forbids. It was removed rather than
+      # corrected: nothing the workflow can read decides this. Admins hold bypass_mode: always on the
+      # ruleset, but whether that bypass lifts allowed_merge_methods or only the review requirement is
+      # UNTESTED -- do not assume a merge commit is available until someone proves it. The real fix is
+      # `skip-tag` (github-release/v1.6.0, already pinned above): bump without tagging, tag after the squash
+      # lands on main. It changes the release-ref contract, so it is deliberately not adopted here yet.
+      #
+      # RECOVERY: do NOT re-run a failed release. "Re-run failed jobs" keeps prepare's branch but re-bumps
+      # the already-bumped tree / collides on the existing tag; "Re-run all jobs" cuts a fresh auto-branch.
+      # Either way: delete the failed release's branch + tag, then dispatch anew.
       - name: Open the release PR into main (merge manually)
-        # Non-fatal: a `gh pr create` hiccup must NOT fail the release run. The tag, GitHub Release and
-        # release-ref artifact are already done by this point, and pypi-release + docs-deploy gate on this
-        # run's success -- so a failed PR-open would otherwise block the publish. If it fails, open the PR
-        # by hand; the publish and docs still proceed.
+        # Non-fatal by design: a PR-open problem must NOT fail the release run. By this point the tag, the
+        # GitHub Release and the release-ref artifact all exist, and the consumers gate on THIS run's
+        # success -- so letting this step go red would block an otherwise complete release.
+        #
+        # Every failure path in the script below emits a ::warning:: and exits 0 itself. `continue-on-error`
+        # is only a backstop for something unhandled: on its own it SWALLOWS a failure, because under
+        # `set -e` the step aborts mid-script and the job still goes green with no annotation. That is why
+        # the handling is explicit.
+        #
+        # The trade-off, stated plainly: the release can publish with no PR open, which leaves main
+        # unbumped, so the next dispatch recomputes the same version and collides on the existing tag. If
+        # this step is annotated, open the PR by hand before dispatching again.
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -279,7 +285,10 @@ jobs:
         run: |
           set -euo pipefail
           HEAD_BRANCH="$BRANCH"
-          VERSION="$(git describe --tags --abbrev=0 2>/dev/null || true)"
+          WARN="open it by hand and merge BEFORE the next release, or that release collides on this tag"
+          # --exact-match HEAD, not --abbrev=0: the tag just cut sits on HEAD, and abbrev=0 would happily
+          # name the PREVIOUS tag if for any reason this one is missing, putting a stale version in the title.
+          VERSION="$(git describe --tags --exact-match HEAD 2>/dev/null || true)"
           TITLE="release: land ${VERSION:-the version bump, changelog and tag} on main"
           # Open PRs only, and pass --repo. `gh pr view <branch>` also resolves CLOSED and MERGED PRs, so an
           # operator-supplied branch that carried an earlier (merged) PR would be reported as already having
@@ -289,17 +298,24 @@ jobs:
           # failure visible.
           if ! OPEN_PRS="$(gh pr list --repo "$REPOSITORY" --head "$HEAD_BRANCH" \
                              --state open --json number --jq 'length')"; then
-            echo "::warning::could not list open PRs for ${HEAD_BRANCH}; open the release PR by hand."
+            echo "::warning::could not list open PRs for ${HEAD_BRANCH}; publish proceeds. $WARN"
             exit 0
           fi
           if [ "$OPEN_PRS" -gt 0 ]; then
             echo "An open PR for ${HEAD_BRANCH} already exists."
           else
-            gh pr create \
+            BODY="$(printf '%s\n\n%s\n%s\n' \
+              "Automated release PR. The tag was cut on \`$HEAD_BRANCH\`; merge it into main MANUALLY." \
+              "NOTE: main allows squash merges only, and the squash rewrites the commit SHA, so the tag" \
+              "will NOT be an ancestor of main once this lands. That is the known, expected outcome today.")"
+            if ! gh pr create \
               --base main \
               --head "$HEAD_BRANCH" \
               --title "$TITLE" \
-              --body "Automated release PR. Merge MANUALLY with a MERGE COMMIT (a squash orphans the tag)."
+              --body "$BODY"; then
+              echo "::warning::could not open the release PR for ${HEAD_BRANCH}; publish proceeds. $WARN"
+              exit 0
+            fi
           fi
           echo "Release PR for ${HEAD_BRANCH} is open; merge it manually into main."
 
