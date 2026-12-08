@@ -20,11 +20,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Set up pixi dev env
-        uses: serapeum-org/github-actions/actions/python-setup/pixi@e65132ca10fc27245cfd787c2148ddac3b44e668  # pixi/v1.6.0
+        uses: serapeum-org/github-actions/actions/python-setup/pixi@71653ea9fc52dff9166b270614a41d7e42b3453a  # pixi/v1.3.0
         with:
           environments: dev
           cache: true
-          version: v0.73.0
+          version: v0.84.2
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
@@ -55,12 +55,12 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Python
-        uses: serapeum-org/github-actions/actions/python-setup/pixi@e65132ca10fc27245cfd787c2148ddac3b44e668  # pixi/v1.6.0
+        uses: serapeum-org/github-actions/actions/python-setup/pixi@71653ea9fc52dff9166b270614a41d7e42b3453a  # pixi/v1.3.0
         with:
           environments: dev
           activate-environment: dev
           cache: true
-          version: v0.73.0
+          version: v0.84.2
 
       - name: Doctests (src)
         # MPLBACKEND=Agg forces the headless matplotlib backend so no example opens

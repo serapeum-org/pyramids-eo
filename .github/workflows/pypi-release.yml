@@ -19,15 +19,19 @@ jobs:
     runs-on: ubuntu-latest
     # workflow_run fires on completion regardless of outcome; only publish when the
     # github-release run succeeded and came from this repo (manual dispatch is always
-    # allowed). The same-repo guard matches github-pages-mkdocs.yml.
+    # allowed). The same-repo guard matches github-pages-mkdocs.yml and keeps the
+    # PYPI_PUBLISH secret from ever reaching a workflow_run that originated in a fork.
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
-    # contents: write is required for the admin-gate step's collaborators/{actor}/permission
-    # REST call (needs push access).
     permissions:
+      # contents: write is required for the admin-gate step's collaborators/{actor}/permission
+      # REST call (needs push access).
       contents: write
+      # Needed by download-artifact to fetch the release-ref artifact from the github-release
+      # run (a cross-run download).
+      actions: read
     steps:
       - name: Check actor is a repository admin
         # Gate the MANUAL publish path only. The workflow_run path is already tied to
@@ -49,47 +53,84 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          # head_branch (not head_sha): github-release pushes the version-bump +
-          # pixi.lock commits AFTER the workflow_run head_sha is captured, so the
-          # branch tip carries the released version while head_sha would not.
-          ref: ${{ github.event.workflow_run.head_branch }}
-
-      - name: Ensure the release is published (skip drafts)
-        # A github-release run cut with `draft: true` still bumps the version and
-        # completes successfully, which would fire this workflow_run and publish an
-        # unreleased version to PyPI (irreversible). The /releases/tags endpoint returns
-        # published releases only, so a draft (or missing) release yields a non-zero
-        # exit and skips publishing.
-        id: gate
+      - name: Download the release ref from the github-release run
+        # On the workflow_run (release) path, github-release cut the version bump + lockfile commit on the
+        # release branch and uploaded that commit's SHA as the `release-ref` artifact. Fetch it so we publish
+        # the tree that actually holds the bump -- not head_branch, which is the dispatched ref, and which no
+        # longer resolves at all once the release branch is deleted after its PR merges. A dispatch run of
+        # this workflow skips this and falls back to github.ref_name below.
         if: github.event_name == 'workflow_run'
+        # continue-on-error: a draft release uploads no release-ref artifact, so this download fails on a
+        # draft (download-artifact hard-errors on a missing named artifact and no input softens it). Let the
+        # job continue; the resolve step detects the absent file and skips the publish cleanly. This is also
+        # what replaced the old /releases/tags draft probe: withholding the token IS the draft signal, so the
+        # gate no longer depends on reading a version out of the checked-out pyproject.toml.
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: release-ref
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: .release-ref
+
+      - name: Resolve the ref to publish
+        id: ref
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          # Fallback serves the workflow_dispatch path, where ref_name is the chosen branch's short name.
+          FALLBACK_REF: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          TAG=$(grep -m1 '^version' pyproject.toml | sed 's/.*"\(.*\)"/\1/')
-          ERR="${RUNNER_TEMP}/gh-release-check.err"
-          if gh api "repos/${REPO}/releases/tags/${TAG}" >/dev/null 2>"${ERR}"; then
-            echo "Published release ${TAG} found — proceeding."
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          elif grep -q 'HTTP 404' "${ERR}"; then
-            echo "No published release for ${TAG} (draft or not yet published) — skipping publish."
-            echo "publish=false" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            # No artifact => github-release withheld it (a draft release), or the run never reached the
+            # upload. Either way there is nothing to publish: skip cleanly rather than erroring on the file.
+            if [ ! -f .release-ref/release-ref.txt ]; then
+              # ::warning:: not echo: GitHub surfaces a warning as a run annotation and on the run
+              # summary, so a release that published NOTHING is distinguishable at a glance from one that
+              # did. A bare echo only lands in this step's log, which nobody opens on a green run -- and
+              # "the release workflow went green" is exactly the wrong conclusion to invite here.
+              echo "::warning::no release-ref token; PyPI publish SKIPPED (draft release, or the token was unavailable)"
+              echo "- **PyPI publish skipped** - no \`release-ref\` token (draft, or unavailable)" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            REF="$(cat .release-ref/release-ref.txt)"
+            # Validate the SHAPE, not mere non-emptiness. The producer writes `git rev-parse HEAD`, so a
+            # valid token is 40 hex characters. `-n` alone admits a blank ref such as "   " ($(cat) strips
+            # the trailing newline, not interior blanks); `actions/checkout` then trims its `ref` input to
+            # the empty string and silently checks out the DEFAULT BRANCH -- publishing pre-bump main,
+            # which is exactly what this guard exists to refuse.
+            case "$REF" in
+              "" | *[!0-9a-f]*) echo "::error::malformed release ref '$REF' -- refusing to publish the default branch"; exit 1 ;;
+              *) ;;  # a non-empty all-hex string: looks like a SHA, fall through to the length check
+            esac
+            [ "${#REF}" -eq 40 ] || { echo "::error::release ref '$REF' is not a 40-char commit SHA"; exit 1; }
           else
-            echo "::error::could not verify release ${TAG} (GitHub API error, not a 404)"
-            cat "${ERR}"
-            exit 1
+            REF="$FALLBACK_REF"
           fi
+          echo "resolved ref: ${REF}"
+          echo "ref=${REF}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        if: steps.ref.outputs.skip != 'true'
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          # The release-ref SHA comes from the admin-gated, fork-guarded release run, so it is trusted
+          # input; the same-repo guard in `if:` above keeps fork-controlled code out of this job, which
+          # holds PYPI_PUBLISH.
+          ref: ${{ steps.ref.outputs.ref }}
 
       - name: Build and publish sdist + pure wheel
-        if: github.event_name == 'workflow_dispatch' || steps.gate.outputs.publish == 'true'
-        uses: serapeum-org/github-actions/actions/release/pypi@e65132ca10fc27245cfd787c2148ddac3b44e668  # pypi-release/v1.6.0
+        if: steps.ref.outputs.skip != 'true'
+        uses: serapeum-org/github-actions/actions/release/pypi@ef83a5f05b2d450406dc1da3c91dfa5e3f7701da  # pypi-release/v1.1.0
         with:
           pypi-username: __token__
           pypi-password: ${{ secrets.PYPI_PUBLISH }}
           package-manager: 'pixi'
+          # pypi-release/v1.1.0 added this input; pin it to the version every other workflow in this
+          # repo uses, so the publish runs a known pixi rather than whatever `latest` resolves to on
+          # the day. v0.84.2 is also the version pixi.lock is authored with locally.
+          package-manager-version: 'v0.84.2'
           install-groups: 'dev'
           verify-lock: 'false'

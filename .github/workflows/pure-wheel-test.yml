@@ -31,12 +31,12 @@ jobs:
           ref: ${{ inputs.branch || github.ref }}
 
       - name: Set up Pixi
-        uses: serapeum-org/github-actions/actions/python-setup/pixi@e65132ca10fc27245cfd787c2148ddac3b44e668 # pixi/v1.6.0
+        uses: serapeum-org/github-actions/actions/python-setup/pixi@71653ea9fc52dff9166b270614a41d7e42b3453a # pixi/v1.3.0
         with:
           environments: dev
           activate-environment: dev
           cache: true
-          version: v0.73.0
+          version: v0.84.2
 
       - name: Build wheel
         run: pixi run --frozen -e dev python -m build --wheel --outdir dist/

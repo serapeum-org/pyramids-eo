@@ -30,12 +30,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: serapeum-org/github-actions/actions/mkdocs-deploy@e65132ca10fc27245cfd787c2148ddac3b44e668  # mkdocs/v1.6.0
+      - uses: serapeum-org/github-actions/actions/mkdocs-deploy@71653ea9fc52dff9166b270614a41d7e42b3453a  # mkdocs/v2.0.0
         with:
           trigger: 'pull_request'
           package-manager: 'pixi'
           install-groups: 'docs'
-          deploy-token: ${{ secrets.ACTIONS_DEPLOY_TOKEN }}
+          package-manager-version: 'v0.84.2'
 
   deploy-main:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -47,14 +47,16 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 0
-    - uses: serapeum-org/github-actions/actions/mkdocs-deploy@e65132ca10fc27245cfd787c2148ddac3b44e668  # mkdocs/v1.6.0
+    - uses: serapeum-org/github-actions/actions/mkdocs-deploy@71653ea9fc52dff9166b270614a41d7e42b3453a  # mkdocs/v2.0.0
       with:
         trigger: 'main'
         package-manager: 'pixi'
         install-groups: 'docs'
-        deploy-token: ${{ secrets.ACTIONS_DEPLOY_TOKEN }}
+        package-manager-version: 'v0.84.2'
 
   deploy-release:
+    # Security: when triggered via `workflow_run`, require that the upstream workflow ran from the base
+    # repository (not a fork) so untrusted code can never run in a job that holds contents: write on gh-pages.
     if: >-
       github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository
@@ -62,23 +64,82 @@ jobs:
     permissions:
       contents: write
       pages: write
+      # Download the release-ref artifact from the github-release run (a cross-run fetch).
+      actions: read
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    - name: Download the release ref from the github-release run
+      # github-release cuts the version bump + tag on the release branch, not on the dispatch ref, so on
+      # the workflow_run path head_sha/head_branch point at pre-bump main -- and head_branch stops
+      # resolving entirely once the release branch is deleted after its PR merges. Fetch the released
+      # commit SHA it recorded and deploy from there, so the versioned docs reflect the released version
+      # (the same release-ref handoff pypi-release uses). Without it, deploy-release publishes OLD docs and
+      # regresses the `latest` alias onto them.
+      # continue-on-error: a draft release uploads no artifact; the resolve step reads that absence as
+      # "nothing to deploy" and skips the checkout and the deploy rather than erroring here.
+      continue-on-error: true
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+      with:
+        name: release-ref
+        run-id: ${{ github.event.workflow_run.id }}
+        github-token: ${{ secrets.GITHUB_TOKEN }}
+        path: .release-ref
+
+    - name: Resolve the ref to deploy
+      id: ref
+      run: |
+        set -euo pipefail
+        # No artifact => github-release withheld it (a draft release), or the run never reached the
+        # upload. Nothing was published, so there are no versioned docs to deploy and no `latest` alias
+        # to move: skip cleanly rather than erroring on the file.
+        if [ ! -f .release-ref/release-ref.txt ]; then
+          # A warning, not a bare echo -- see the note in pypi-release.yml's resolve step. A skipped
+          # release deploy means the published docs still point at the previous version.
+          echo "::warning::no release-ref token; release docs deploy SKIPPED (draft release, or the token was unavailable)"
+          echo "- **Release docs deploy skipped** - no \`release-ref\` token (draft, or unavailable)" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          echo "skip=true" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        REF="$(cat .release-ref/release-ref.txt)"
+        # Shape, not mere non-emptiness: the producer writes `git rev-parse HEAD`, so a valid token is
+        # 40 hex characters. `-n` alone admits a blank ref, which checkout trims away and resolves to
+        # the default branch -- deploying pre-bump main as the released version and moving `latest`
+        # onto it, which is what this guard exists to refuse.
+        case "$REF" in
+          "" | *[!0-9a-f]*) echo "::error::malformed release ref '$REF' -- refusing to deploy the default branch"; exit 1 ;;
+          *) ;;  # a non-empty all-hex string: looks like a SHA, fall through to the length check
+        esac
+        [ "${#REF}" -eq 40 ] || { echo "::error::release ref '$REF' is not a 40-char commit SHA"; exit 1; }
+        echo "resolved ref: ${REF}"
+        echo "ref=${REF}" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      if: steps.ref.outputs.skip != 'true'
       with:
         fetch-depth: 0
-        ref: ${{ github.event.workflow_run.head_branch || github.ref }}
+        # The released commit SHA from the release-ref artifact: the tree that holds the version bump and
+        # the new changelog. It comes from the admin-gated, fork-guarded release run, so it is trusted
+        # input (CWE-829) -- the same-repo guard in `if:` above keeps untrusted code out.
+        ref: ${{ steps.ref.outputs.ref }}
 
     - name: Extract version from pyproject.toml
       id: version
+      if: steps.ref.outputs.skip != 'true'
+      # Anchor on `version` + `=` so it cannot match `version_provider` under [tool.commitizen].
       run: |
-        VERSION=$(grep -m1 '^version' pyproject.toml | sed 's/.*"\(.*\)"/\1/')
-        echo "tag=$VERSION" >> $GITHUB_OUTPUT
+        set -euo pipefail
+        VERSION=$(grep -m1 '^version[[:space:]]*=' pyproject.toml | sed 's/.*"\(.*\)"/\1/')
+        if [ -z "$VERSION" ]; then
+          echo "::error::could not read the version from pyproject.toml; refusing to deploy an untagged alias"
+          exit 1
+        fi
+        echo "tag=$VERSION" >> "$GITHUB_OUTPUT"
 
-    - uses: serapeum-org/github-actions/actions/mkdocs-deploy@e65132ca10fc27245cfd787c2148ddac3b44e668  # mkdocs/v1.6.0
+    - uses: serapeum-org/github-actions/actions/mkdocs-deploy@71653ea9fc52dff9166b270614a41d7e42b3453a  # mkdocs/v2.0.0
+      if: steps.ref.outputs.skip != 'true'
       with:
         trigger: 'release'
         package-manager: 'pixi'
         install-groups: "docs"
-        deploy-token: ${{ secrets.ACTIONS_DEPLOY_TOKEN }}
+        package-manager-version: 'v0.84.2'
         release-tag: ${{ steps.version.outputs.tag }}
         mike-alias: 'latest'
