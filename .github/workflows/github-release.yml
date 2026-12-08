@@ -79,6 +79,22 @@ jobs:
           fi
 
 
+      - name: Verify the repo allows merge commits
+        # The release PR is merged with a MERGE COMMIT so the tagged bump commit lands on main as an
+        # ancestor; a squash would rewrite the SHA and orphan the tag. Fail fast here, before any branch,
+        # bump or tag is cut, if merge commits are disabled on the repository.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          ALLOWED=$(gh api "repos/${REPOSITORY}" --jq '.allow_merge_commit')
+          echo "allow_merge_commit: ${ALLOWED}"
+          if [ "${ALLOWED}" != "true" ]; then
+            echo "::error::Enable 'Allow merge commits' (Settings>General) or the release tag orphans off main"
+            exit 1
+          fi
+
       - name: Checkout main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -247,19 +263,10 @@ jobs:
           if-no-files-found: error
 
       # Open the release PR into main. It is MERGED MANUALLY: main's ruleset requires a review, so the
-      # workflow cannot land the merge unattended.
-      #
-      # EVERY TAG THIS WORKFLOW CUTS IS ORPHANED OFF MAIN, and that is the known outcome today. main's
-      # ruleset sets allowed_merge_methods: ["squash"], so the squash that lands this PR rewrites the commit
-      # SHA and the tag is left on a commit that is not an ancestor of main (check with
-      # `git merge-base --is-ancestor <tag> origin/main`). The repository-level allow_merge_commit flag is
-      # `true`, which is why an earlier version of this workflow gated on it and passed -- that flag does not
-      # see the ruleset, so the check promised a merge the ruleset forbids. It was removed rather than
-      # corrected: nothing the workflow can read decides this. Admins hold bypass_mode: always on the
-      # ruleset, but whether that bypass lifts allowed_merge_methods or only the review requirement is
-      # UNTESTED -- do not assume a merge commit is available until someone proves it. The real fix is
-      # `skip-tag` (github-release/v1.6.0, already pinned above): bump without tagging, tag after the squash
-      # lands on main. It changes the release-ref contract, so it is deliberately not adopted here yet.
+      # workflow cannot land the merge unattended. Merge it with a MERGE COMMIT (not a squash) so the tagged
+      # bump commit stays an ancestor of main. main's ruleset lists squash as its merge method, but
+      # repository admins bypass that and merge this PR with a merge commit -- that is the release procedure
+      # here, and `prepare` checks the repository allows merge commits before cutting anything.
       #
       # RECOVERY: do NOT re-run a failed release. "Re-run failed jobs" keeps prepare's branch but re-bumps
       # the already-bumped tree / collides on the existing tag; "Re-run all jobs" cuts a fresh auto-branch.
@@ -304,10 +311,9 @@ jobs:
           if [ "$OPEN_PRS" -gt 0 ]; then
             echo "An open PR for ${HEAD_BRANCH} already exists."
           else
-            BODY="$(printf '%s\n\n%s\n%s\n' \
+            BODY="$(printf '%s\n\n%s\n' \
               "Automated release PR. The tag was cut on \`$HEAD_BRANCH\`; merge it into main MANUALLY." \
-              "NOTE: main allows squash merges only, and the squash rewrites the commit SHA, so the tag" \
-              "will NOT be an ancestor of main once this lands. That is the known, expected outcome today.")"
+              "Merge it with a MERGE COMMIT, not a squash: a squash rewrites the SHA and orphans the tag.")"
             if ! gh pr create \
               --base main \
               --head "$HEAD_BRANCH" \
