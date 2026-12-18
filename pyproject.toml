@@ -174,7 +174,11 @@ name = "cz_conventional_commits"
 version_provider = "pep621"
 tag_format = "$version"
 changelog_file = "docs/change-log.md"
-update_changelog_on_bump = false
+# true, not false: the shared release action builds each GitHub Release body by extracting the
+# `## <version>` section out of changelog_file. With this false, cz bump never writes that section
+# and every Release body falls back to a bare "Release X.Y.Z" (#171). The action assumes true --
+# it toggles the flag off for a first release and restores it to true afterwards.
+update_changelog_on_bump = true
 style = [
     ["qmark", "fg:#ff9d00 bold"],
     ["question", "bold"],
