@@ -28,8 +28,7 @@ Check relevant points.
 
 # Checklist:
 
-- [ ] updated version number in pyproject.toml.
-- [ ] added changes to docs/change-log.md.
+- [ ] I did NOT hand-edit the version in pyproject.toml or docs/change-log.md (`cz bump` owns both).
 - [ ] updated the latest version in README file.
 - [ ] I have added tests that prove my fix is effective or that my feature works.
 - [ ] New and existing unit tests pass locally with my changes.

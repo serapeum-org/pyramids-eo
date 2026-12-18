@@ -22,7 +22,10 @@ pre-commit install           # enable the git hooks
 
 1. Create a feature branch off `main` — never commit directly to `main`.
 2. Write tests for your change and make sure the full suite passes locally.
-3. Update `docs/change-log.md` and bump the version in `pyproject.toml` when appropriate. The versioning
-   scheme we use is [SemVer](http://semver.org/) via [Conventional Commits](https://www.conventionalcommits.org).
+3. Do **not** hand-edit `docs/change-log.md` or the version in `pyproject.toml` — `cz bump` writes both at
+   release time from your commit messages. Write
+   [Conventional Commits](https://www.conventionalcommits.org) instead; the versioning scheme is
+   [SemVer](http://semver.org/). A hand-added `## <version>` heading that matches no git tag makes the release
+   fail while calculating the next version.
 4. Update the documentation for any user-facing change.
 5. Open a pull request and fill in the template; a maintainer will review and merge.

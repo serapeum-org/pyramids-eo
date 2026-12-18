@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import tomllib
+from pathlib import Path
+
 import pytest
 
 import pyramids_eo
 from pyramids_eo.errors import EOError, ReaderError
+
+PYPROJECT = Path(__file__).parents[1] / "pyproject.toml"
 
 
 def test_version_is_exposed():
@@ -42,3 +47,23 @@ def test_sensors_facade_all_is_union_of_subpackages():
     assert set(facade_all) == expected, (
         f"facade __all__ {sorted(facade_all)} != readers|registry {sorted(expected)}"
     )
+
+
+def test_commitizen_updates_the_changelog_on_bump():
+    """`cz bump` must maintain the changelog the release action reads its notes from.
+
+    The shared release action builds each GitHub Release body by extracting the
+    `## <version>` section out of `changelog_file`, falling back to a bare
+    `Release X.Y.Z` when that section is absent. With `update_changelog_on_bump`
+    false, `cz bump` never writes the section, so every Release body is the
+    fallback (#171).
+    """
+    pyproject = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
+    commitizen = pyproject["tool"]["commitizen"]
+
+    assert commitizen["update_changelog_on_bump"] is True, (
+        "update_changelog_on_bump must stay true: cz bump writes the `## <version>` "
+        "section the release action extracts the Release body from"
+    )
+    changelog = PYPROJECT.parent / commitizen["changelog_file"]
+    assert changelog.is_file(), f"changelog_file points at a missing file: {changelog}"
