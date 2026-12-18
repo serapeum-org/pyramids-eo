@@ -58,7 +58,8 @@ def test_commitizen_updates_the_changelog_on_bump():
     false, `cz bump` never writes the section, so every Release body is the
     fallback (#171).
     """
-    commitizen = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["tool"]["commitizen"]
+    pyproject = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))
+    commitizen = pyproject["tool"]["commitizen"]
 
     assert commitizen["update_changelog_on_bump"] is True, (
         "update_changelog_on_bump must stay true: cz bump writes the `## <version>` "
