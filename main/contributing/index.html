@@ -64,7 +64,7 @@
     
     
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -1592,8 +1592,11 @@ are managed with <a href="https://pixi.sh">pixi</a>:</p>
 <ol>
 <li>Create a feature branch off <code>main</code> — never commit directly to <code>main</code>.</li>
 <li>Write tests for your change and make sure the full suite passes locally.</li>
-<li>Update <code>docs/change-log.md</code> and bump the version in <code>pyproject.toml</code> when appropriate. The versioning
-   scheme we use is <a href="http://semver.org/">SemVer</a> via <a href="https://www.conventionalcommits.org">Conventional Commits</a>.</li>
+<li>Do <strong>not</strong> hand-edit <code>docs/change-log.md</code> or the version in <code>pyproject.toml</code> — <code>cz bump</code> writes both at
+   release time from your commit messages. Write
+   <a href="https://www.conventionalcommits.org">Conventional Commits</a> instead; the versioning scheme is
+   <a href="http://semver.org/">SemVer</a>. A hand-added <code>## &lt;version&gt;</code> heading that matches no git tag makes the release
+   fail while calculating the next version.</li>
 <li>Update the documentation for any user-facing change.</li>
 <li>Open a pull request and fill in the template; a maintainer will review and merge.</li>
 </ol>
