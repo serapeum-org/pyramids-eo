@@ -2566,13 +2566,13 @@ south chunk: (1, 30, 60) top lat 57.0
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="n">constrained_layout</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">ds</span><span class="p">,</span> <span class="n">title</span> <span class="ow">in</span> <span class="p">((</span><span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">north</span><span class="p">,</span> <span class="s2">"north"</span><span class="p">),</span> <span class="p">(</span><span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">south</span><span class="p">,</span> <span class="s2">"south"</span><span class="p">)):</span>
-    <span class="n">im</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"magma"</span><span class="p">,</span> <span class="n">aspect</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+    <span class="n">im</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">ds</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"magma"</span><span class="p">,</span> <span class="n">aspect</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
     <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">title</span><span class="si">}</span><span class="s2"> chunk (raw radiance)"</span><span class="p">)</span>
 <span class="n">_</span> <span class="o">=</span> <span class="n">fig</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">im</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">axes</span><span class="p">,</span> <span class="n">shrink</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"radiance"</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-3">fig, axes = plt.subplots(1, 2, figsize=(7, 3), constrained_layout=True)
 for ax, ds, title in ((axes[0], north, "north"), (axes[1], south, "south")):
-    im = ax.imshow(ds.read_array(), cmap="magma", aspect="auto")
+    im = ax.imshow(ds.io.read_array(), cmap="magma", aspect="auto")
     ax.set_title(f"{title} chunk (raw radiance)")
 _ = fig.colorbar(im, ax=axes, shrink=0.8, label="radiance")</div>
 </div>
@@ -2674,7 +2674,7 @@ nodata is NaN: True
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mf">5.5</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
-<span class="n">im</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"cividis"</span><span class="p">)</span>
+<span class="n">im</span> <span class="o">=</span> <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"cividis"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"read_fci('ir_105') -&gt; brightness temperature"</span><span class="p">)</span>
 <span class="n">fig</span><span class="o">.</span><span class="n">colorbar</span><span class="p">(</span><span class="n">im</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"brightness temperature (K)"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"column"</span><span class="p">)</span>
@@ -2682,7 +2682,7 @@ nodata is NaN: True
 <span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-5">fig, ax = plt.subplots(figsize=(5.5, 4))
-im = ax.imshow(scene.read_array(), cmap="cividis")
+im = ax.imshow(scene.io.read_array(), cmap="cividis")
 ax.set_title("read_fci('ir_105') -&gt; brightness temperature")
 fig.colorbar(im, ax=ax, label="brightness temperature (K)")
 ax.set_xlabel("column")
@@ -2741,7 +2741,7 @@ order gives an identical scene.</p>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">reversed_scene</span> <span class="o">=</span> <span class="n">read_fci</span><span class="p">([</span><span class="n">south</span><span class="p">,</span> <span class="n">north</span><span class="p">],</span> <span class="s2">"ir_105"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
     <span class="s2">"same result, order-independent:"</span><span class="p">,</span>
-    <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">reversed_scene</span><span class="o">.</span><span class="n">read_array</span><span class="p">())),</span>
+    <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">scene</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">reversed_scene</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">())),</span>
 <span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
     <span class="s2">"origin still the north chunk:"</span><span class="p">,</span> <span class="n">reversed_scene</span><span class="o">.</span><span class="n">geotransform</span> <span class="o">==</span> <span class="n">north</span><span class="o">.</span><span class="n">geotransform</span>
@@ -2750,7 +2750,7 @@ order gives an identical scene.</p>
 <div class="clipboard-copy-txt" id="cell-6">reversed_scene = read_fci([south, north], "ir_105")
 print(
     "same result, order-independent:",
-    bool(np.allclose(scene.read_array(), reversed_scene.read_array())),
+    bool(np.allclose(scene.io.read_array(), reversed_scene.io.read_array())),
 )
 print(
     "origin still the north chunk:", reversed_scene.geotransform == north.geotransform
@@ -2808,17 +2808,17 @@ carry your own calibration downstream.</p>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">raw</span> <span class="o">=</span> <span class="n">read_fci</span><span class="p">([</span><span class="n">north</span><span class="p">,</span> <span class="n">south</span><span class="p">],</span> <span class="s2">"ir_105"</span><span class="p">,</span> <span class="n">calibrate</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
     <span class="s2">"raw radiance range:"</span><span class="p">,</span>
-    <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">min</span><span class="p">()),</span> <span class="mi">1</span><span class="p">),</span>
+    <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">min</span><span class="p">()),</span> <span class="mi">1</span><span class="p">),</span>
     <span class="s2">"-&gt;"</span><span class="p">,</span>
-    <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()),</span> <span class="mi">1</span><span class="p">),</span>
+    <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">raw</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()),</span> <span class="mi">1</span><span class="p">),</span>
 <span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-7">raw = read_fci([north, south], "ir_105", calibrate=False)
 print(
     "raw radiance range:",
-    round(float(raw.read_array().min()), 1),
+    round(float(raw.io.read_array().min()), 1),
     "-&gt;",
-    round(float(raw.read_array().max()), 1),
+    round(float(raw.io.read_array().max()), 1),
 )</div>
 </div>
 </div>
@@ -2876,7 +2876,7 @@ brightness temperature to demonstrate the override taking effect.</p>
     <span class="s2">"ir_105"</span><span class="p">,</span>
     <span class="n">coeffs</span><span class="o">=</span><span class="p">{</span><span class="s2">"central_wavenumber_cm1"</span><span class="p">:</span> <span class="mf">900.0</span><span class="p">,</span> <span class="s2">"alpha"</span><span class="p">:</span> <span class="mf">0.99</span><span class="p">,</span> <span class="s2">"beta"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">},</span>
 <span class="p">)</span>
-<span class="n">delta</span> <span class="o">=</span> <span class="n">granule</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span> <span class="o">-</span> <span class="n">scene</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
+<span class="n">delta</span> <span class="o">=</span> <span class="n">granule</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span> <span class="o">-</span> <span class="n">scene</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"mean BT shift from granule coeffs (K):"</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">delta</span><span class="o">.</span><span class="n">mean</span><span class="p">()),</span> <span class="mi">2</span><span class="p">))</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-8">granule = read_fci(
@@ -2884,7 +2884,7 @@ brightness temperature to demonstrate the override taking effect.</p>
     "ir_105",
     coeffs={"central_wavenumber_cm1": 900.0, "alpha": 0.99, "beta": 0.5},
 )
-delta = granule.read_array() - scene.read_array()
+delta = granule.io.read_array() - scene.io.read_array()
 print("mean BT shift from granule coeffs (K):", round(float(delta.mean()), 2))</div>
 </div>
 </div>
@@ -2950,7 +2950,7 @@ geolocate step around it is the real, tested code.</p>
 <span class="n">seviri_scene</span> <span class="o">=</span> <span class="n">read_seviri</span><span class="p">(</span><span class="s2">"granule.nat"</span><span class="p">,</span> <span class="s2">"IR_108"</span><span class="p">,</span> <span class="n">parse</span><span class="o">=</span><span class="n">parse_stub</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
     <span class="s2">"SEVIRI IR_108 -&gt; brightness temperature (K):"</span><span class="p">,</span>
-    <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">seviri_scene</span><span class="o">.</span><span class="n">read_array</span><span class="p">()[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]),</span> <span class="mi">2</span><span class="p">),</span>
+    <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">seviri_scene</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">()[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]),</span> <span class="mi">2</span><span class="p">),</span>
 <span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"geolocated:"</span><span class="p">,</span> <span class="n">seviri_scene</span><span class="o">.</span><span class="n">epsg</span><span class="p">,</span> <span class="n">seviri_scene</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
 </pre></div>
@@ -2966,7 +2966,7 @@ geolocate step around it is the real, tested code.</p>
 seviri_scene = read_seviri("granule.nat", "IR_108", parse=parse_stub)
 print(
     "SEVIRI IR_108 -&gt; brightness temperature (K):",
-    round(float(seviri_scene.read_array()[0, 0]), 2),
+    round(float(seviri_scene.io.read_array()[0, 0]), 2),
 )
 print("geolocated:", seviri_scene.epsg, seviri_scene.shape)</div>
 </div>
@@ -3088,15 +3088,15 @@ matches reference grid: True
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="n">constrained_layout</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">coarse</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"viridis"</span><span class="p">,</span> <span class="n">aspect</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">coarse</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"viridis"</span><span class="p">,</span> <span class="n">aspect</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
 <span class="n">axes</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s2">"coarse band </span><span class="si">{</span><span class="n">coarse</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">aligned</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"viridis"</span><span class="p">,</span> <span class="n">aspect</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
+<span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">aligned</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"viridis"</span><span class="p">,</span> <span class="n">aspect</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">)</span>
 <span class="n">axes</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="sa">f</span><span class="s2">"harmonised </span><span class="si">{</span><span class="n">aligned</span><span class="o">.</span><span class="n">shape</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-11">fig, axes = plt.subplots(1, 2, figsize=(7, 3), constrained_layout=True)
-axes[0].imshow(coarse.read_array(), cmap="viridis", aspect="auto")
+axes[0].imshow(coarse.io.read_array(), cmap="viridis", aspect="auto")
 axes[0].set_title(f"coarse band {coarse.shape}")
-axes[1].imshow(aligned.read_array(), cmap="viridis", aspect="auto")
+axes[1].imshow(aligned.io.read_array(), cmap="viridis", aspect="auto")
 axes[1].set_title(f"harmonised {aligned.shape}")</div>
 </div>
 </div>
