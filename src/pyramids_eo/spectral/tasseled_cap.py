@@ -173,7 +173,7 @@ def tasseled_cap(
             f"available: {coeffs.component_names}"
         )
 
-    if not hasattr(dataset, "read_array"):
+    if not hasattr(dataset, "io"):
         raise TransformError(
             "tasseled_cap: `dataset` must be a pyramids Dataset (a band stack), "
             f"got {type(dataset).__name__}"
