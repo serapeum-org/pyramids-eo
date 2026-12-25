@@ -64,7 +64,7 @@
     
     
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -2152,7 +2152,7 @@ band count / order matches the sensor.</p>
 <a id="__codelineno-0-173" name="__codelineno-0-173"></a>            <span class="sa">f</span><span class="s2">"available: </span><span class="si">{</span><span class="n">coeffs</span><span class="o">.</span><span class="n">component_names</span><span class="si">}</span><span class="s2">"</span>
 <a id="__codelineno-0-174" name="__codelineno-0-174"></a>        <span class="p">)</span>
 <a id="__codelineno-0-175" name="__codelineno-0-175"></a>
-<a id="__codelineno-0-176" name="__codelineno-0-176"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="s2">"io"</span><span class="p">):</span>
+<a id="__codelineno-0-176" name="__codelineno-0-176"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">dataset</span><span class="p">,</span> <span class="s2">"read_array"</span><span class="p">):</span>
 <a id="__codelineno-0-177" name="__codelineno-0-177"></a>        <span class="k">raise</span> <span class="n">TransformError</span><span class="p">(</span>
 <a id="__codelineno-0-178" name="__codelineno-0-178"></a>            <span class="s2">"tasseled_cap: `dataset` must be a pyramids Dataset (a band stack), "</span>
 <a id="__codelineno-0-179" name="__codelineno-0-179"></a>            <span class="sa">f</span><span class="s2">"got </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">dataset</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">"</span>

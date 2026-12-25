@@ -64,7 +64,7 @@
     
     
   <meta name="panzoom-theme" content="material">
-<meta name="panzoom-data" content='{"selectors": [".mermaid", ".d2"], "initial_zoom_level": 1.0}'> </head>
+<meta name="panzoom-data" content='{"selectors": [".d2", ".mermaid"], "initial_zoom_level": 1.0}'> </head>
   
   
     
@@ -5182,7 +5182,7 @@ granule cannot be decoded.</p>
 <a id="__codelineno-0-1871" name="__codelineno-0-1871"></a>        <span class="k">raise</span> <span class="n">ReaderError</span><span class="p">(</span><span class="s2">"read_ahi: source is required"</span><span class="p">)</span>
 <a id="__codelineno-0-1872" name="__codelineno-0-1872"></a>    <span class="n">requested</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">band</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_canonical_band</span><span class="p">(</span><span class="n">band</span><span class="p">)</span>
 <a id="__codelineno-0-1873" name="__codelineno-0-1873"></a>
-<a id="__codelineno-0-1874" name="__codelineno-0-1874"></a>    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"io"</span><span class="p">):</span>
+<a id="__codelineno-0-1874" name="__codelineno-0-1874"></a>    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"read_array"</span><span class="p">):</span>
 <a id="__codelineno-0-1875" name="__codelineno-0-1875"></a>        <span class="k">if</span> <span class="n">requested</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
 <a id="__codelineno-0-1876" name="__codelineno-0-1876"></a>            <span class="k">raise</span> <span class="n">ReaderError</span><span class="p">(</span>
 <a id="__codelineno-0-1877" name="__codelineno-0-1877"></a>                <span class="s2">"read_ahi: band is required when source is already a Dataset "</span>
@@ -5983,7 +5983,7 @@ when <code>chunks</code> is empty.</p>
 <a id="__codelineno-0-184" name="__codelineno-0-184"></a>    <span class="c1"># A pre-opened Dataset holds exactly one channel's radiance, so it cannot serve</span>
 <a id="__codelineno-0-185" name="__codelineno-0-185"></a>    <span class="c1"># a multi-channel request — every channel would alias the same array. Reject it</span>
 <a id="__codelineno-0-186" name="__codelineno-0-186"></a>    <span class="c1"># rather than return a physically meaningless dict.</span>
-<a id="__codelineno-0-187" name="__codelineno-0-187"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">single</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="nb">hasattr</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="s2">"io"</span><span class="p">)</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunk_list</span><span class="p">):</span>
+<a id="__codelineno-0-187" name="__codelineno-0-187"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">single</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="nb">hasattr</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="s2">"read_array"</span><span class="p">)</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunk_list</span><span class="p">):</span>
 <a id="__codelineno-0-188" name="__codelineno-0-188"></a>        <span class="k">raise</span> <span class="n">ReaderError</span><span class="p">(</span>
 <a id="__codelineno-0-189" name="__codelineno-0-189"></a>            <span class="s2">"read_fci: channels=[...] needs path-like chunks read per channel via "</span>
 <a id="__codelineno-0-190" name="__codelineno-0-190"></a>            <span class="s2">"open_chunk; a pre-opened Dataset already holds a single channel"</span>
@@ -6003,7 +6003,7 @@ when <code>chunks</code> is empty.</p>
 <a id="__codelineno-0-204" name="__codelineno-0-204"></a>    <span class="n">results</span> <span class="o">=</span> <span class="p">{}</span>
 <a id="__codelineno-0-205" name="__codelineno-0-205"></a>    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">requested</span><span class="p">:</span>
 <a id="__codelineno-0-206" name="__codelineno-0-206"></a>        <span class="n">datasets</span> <span class="o">=</span> <span class="p">[</span>
-<a id="__codelineno-0-207" name="__codelineno-0-207"></a>            <span class="n">chunk</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="s2">"io"</span><span class="p">)</span> <span class="k">else</span> <span class="n">opener</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+<a id="__codelineno-0-207" name="__codelineno-0-207"></a>            <span class="n">chunk</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="s2">"read_array"</span><span class="p">)</span> <span class="k">else</span> <span class="n">opener</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
 <a id="__codelineno-0-208" name="__codelineno-0-208"></a>            <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunk_list</span>
 <a id="__codelineno-0-209" name="__codelineno-0-209"></a>        <span class="p">]</span>
 <a id="__codelineno-0-210" name="__codelineno-0-210"></a>        <span class="n">_validate_chunk_grid</span><span class="p">(</span><span class="n">datasets</span><span class="p">)</span>
@@ -8170,7 +8170,7 @@ the prime service); ignored when a custom <code>parse</code> is supplied.</p>
 <a id="__codelineno-0-366" name="__codelineno-0-366"></a>    <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
 <a id="__codelineno-0-367" name="__codelineno-0-367"></a>        <span class="k">raise</span> <span class="n">ReaderError</span><span class="p">(</span><span class="s2">"read_seviri: source is required"</span><span class="p">)</span>
 <a id="__codelineno-0-368" name="__codelineno-0-368"></a>
-<a id="__codelineno-0-369" name="__codelineno-0-369"></a>    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"io"</span><span class="p">):</span>
+<a id="__codelineno-0-369" name="__codelineno-0-369"></a>    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"read_array"</span><span class="p">):</span>
 <a id="__codelineno-0-370" name="__codelineno-0-370"></a>        <span class="n">dataset</span> <span class="o">=</span> <span class="n">source</span>
 <a id="__codelineno-0-371" name="__codelineno-0-371"></a>    <span class="k">elif</span> <span class="n">parse</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
 <a id="__codelineno-0-372" name="__codelineno-0-372"></a>        <span class="n">dataset</span> <span class="o">=</span> <span class="n">parse</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">channel</span><span class="p">)</span>
@@ -10284,7 +10284,7 @@ when <code>chunks</code> is empty.</p>
 <a id="__codelineno-0-184" name="__codelineno-0-184"></a>    <span class="c1"># A pre-opened Dataset holds exactly one channel's radiance, so it cannot serve</span>
 <a id="__codelineno-0-185" name="__codelineno-0-185"></a>    <span class="c1"># a multi-channel request — every channel would alias the same array. Reject it</span>
 <a id="__codelineno-0-186" name="__codelineno-0-186"></a>    <span class="c1"># rather than return a physically meaningless dict.</span>
-<a id="__codelineno-0-187" name="__codelineno-0-187"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">single</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="nb">hasattr</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="s2">"io"</span><span class="p">)</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunk_list</span><span class="p">):</span>
+<a id="__codelineno-0-187" name="__codelineno-0-187"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="n">single</span> <span class="ow">and</span> <span class="nb">any</span><span class="p">(</span><span class="nb">hasattr</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="s2">"read_array"</span><span class="p">)</span> <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunk_list</span><span class="p">):</span>
 <a id="__codelineno-0-188" name="__codelineno-0-188"></a>        <span class="k">raise</span> <span class="n">ReaderError</span><span class="p">(</span>
 <a id="__codelineno-0-189" name="__codelineno-0-189"></a>            <span class="s2">"read_fci: channels=[...] needs path-like chunks read per channel via "</span>
 <a id="__codelineno-0-190" name="__codelineno-0-190"></a>            <span class="s2">"open_chunk; a pre-opened Dataset already holds a single channel"</span>
@@ -10304,7 +10304,7 @@ when <code>chunks</code> is empty.</p>
 <a id="__codelineno-0-204" name="__codelineno-0-204"></a>    <span class="n">results</span> <span class="o">=</span> <span class="p">{}</span>
 <a id="__codelineno-0-205" name="__codelineno-0-205"></a>    <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">requested</span><span class="p">:</span>
 <a id="__codelineno-0-206" name="__codelineno-0-206"></a>        <span class="n">datasets</span> <span class="o">=</span> <span class="p">[</span>
-<a id="__codelineno-0-207" name="__codelineno-0-207"></a>            <span class="n">chunk</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="s2">"io"</span><span class="p">)</span> <span class="k">else</span> <span class="n">opener</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+<a id="__codelineno-0-207" name="__codelineno-0-207"></a>            <span class="n">chunk</span> <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="s2">"read_array"</span><span class="p">)</span> <span class="k">else</span> <span class="n">opener</span><span class="p">(</span><span class="n">chunk</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
 <a id="__codelineno-0-208" name="__codelineno-0-208"></a>            <span class="k">for</span> <span class="n">chunk</span> <span class="ow">in</span> <span class="n">chunk_list</span>
 <a id="__codelineno-0-209" name="__codelineno-0-209"></a>        <span class="p">]</span>
 <a id="__codelineno-0-210" name="__codelineno-0-210"></a>        <span class="n">_validate_chunk_grid</span><span class="p">(</span><span class="n">datasets</span><span class="p">)</span>
@@ -11270,7 +11270,7 @@ the prime service); ignored when a custom <code>parse</code> is supplied.</p>
 <a id="__codelineno-0-366" name="__codelineno-0-366"></a>    <span class="k">if</span> <span class="n">source</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
 <a id="__codelineno-0-367" name="__codelineno-0-367"></a>        <span class="k">raise</span> <span class="n">ReaderError</span><span class="p">(</span><span class="s2">"read_seviri: source is required"</span><span class="p">)</span>
 <a id="__codelineno-0-368" name="__codelineno-0-368"></a>
-<a id="__codelineno-0-369" name="__codelineno-0-369"></a>    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"io"</span><span class="p">):</span>
+<a id="__codelineno-0-369" name="__codelineno-0-369"></a>    <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"read_array"</span><span class="p">):</span>
 <a id="__codelineno-0-370" name="__codelineno-0-370"></a>        <span class="n">dataset</span> <span class="o">=</span> <span class="n">source</span>
 <a id="__codelineno-0-371" name="__codelineno-0-371"></a>    <span class="k">elif</span> <span class="n">parse</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
 <a id="__codelineno-0-372" name="__codelineno-0-372"></a>        <span class="n">dataset</span> <span class="o">=</span> <span class="n">parse</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">channel</span><span class="p">)</span>
