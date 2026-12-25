@@ -2801,9 +2801,9 @@ so it carries the −1000 radiometric offset: <code>reflectance = (DN − 1000) 
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="s2">"scale :"</span><span class="p">,</span> <span class="n">rgb</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="s2">"offset:"</span><span class="p">,</span> <span class="n">rgb</span><span class="o">.</span><span class="n">offset</span><span class="p">)</span>
-<span class="n">scaled</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">rgb</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float64"</span><span class="p">)</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="nb">print</span><span class="p">(</span><span class="s2">"scale :"</span><span class="p">,</span> <span class="n">rgb</span><span class="o">.</span><span class="n">bands</span><span class="o">.</span><span class="n">scale</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"offset:"</span><span class="p">,</span> <span class="n">rgb</span><span class="o">.</span><span class="n">bands</span><span class="o">.</span><span class="n">offset</span><span class="p">)</span>
+<span class="n">scaled</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">rgb</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="s2">"float64"</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span>
     <span class="s2">"reflectance min / mean / max:"</span><span class="p">,</span>
     <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmin</span><span class="p">(</span><span class="n">scaled</span><span class="p">)),</span> <span class="mi">3</span><span class="p">),</span>
@@ -2811,9 +2811,9 @@ so it carries the −1000 radiometric offset: <code>reflectance = (DN − 1000) 
     <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">nanmax</span><span class="p">(</span><span class="n">scaled</span><span class="p">)),</span> <span class="mi">3</span><span class="p">),</span>
 <span class="p">)</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-5">print("scale :", rgb.scale)
-print("offset:", rgb.offset)
-scaled = np.asarray(rgb.read_array(), dtype="float64")
+<div class="clipboard-copy-txt" id="cell-5">print("scale :", rgb.bands.scale)
+print("offset:", rgb.bands.offset)
+scaled = np.asarray(rgb.io.read_array(), dtype="float64")
 print(
     "reflectance min / mean / max:",
     round(float(np.nanmin(scaled)), 3),
@@ -3000,13 +3000,13 @@ cloud shadow, snow. <code>SclClass</code> names those codes. Read the SCL band a
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">scl</span> <span class="o">=</span> <span class="n">from_sentinel2</span><span class="p">(</span><span class="n">PRODUCT</span><span class="p">,</span> <span class="n">bands</span><span class="o">=</span><span class="p">[</span><span class="s2">"SCL"</span><span class="p">],</span> <span class="n">bbox</span><span class="o">=</span><span class="n">AOI</span><span class="p">)</span>
-<span class="n">codes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">scl</span><span class="o">.</span><span class="n">read_array</span><span class="p">())</span>
+<span class="n">codes</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">scl</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">())</span>
 <span class="n">present</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">codes</span><span class="p">))</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"SCL classes present:"</span><span class="p">,</span> <span class="p">[</span><span class="n">SclClass</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">present</span><span class="p">])</span>
 <span class="n">scl</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">band</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Scene classification (SCL codes)"</span><span class="p">,</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"tab20"</span><span class="p">)</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-8">scl = from_sentinel2(PRODUCT, bands=["SCL"], bbox=AOI)
-codes = np.asarray(scl.read_array())
+codes = np.asarray(scl.io.read_array())
 present = sorted(int(c) for c in np.unique(codes))
 print("SCL classes present:", [SclClass(c).name for c in present])
 scl.plot(band=0, title="Scene classification (SCL codes)", cmap="tab20")</div>
@@ -3080,7 +3080,7 @@ near-infrared band:</p>
 <span class="p">]</span>
 <span class="n">masked</span> <span class="o">=</span> <span class="n">from_sentinel2</span><span class="p">(</span><span class="n">PRODUCT</span><span class="p">,</span> <span class="n">bands</span><span class="o">=</span><span class="p">[</span><span class="s2">"B08"</span><span class="p">],</span> <span class="n">bbox</span><span class="o">=</span><span class="n">AOI</span><span class="p">,</span> <span class="n">mask_scl</span><span class="o">=</span><span class="n">non_vegetation</span><span class="p">)</span>
 <span class="n">nodata</span> <span class="o">=</span> <span class="n">masked</span><span class="o">.</span><span class="n">no_data_value</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-<span class="n">changed</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">count_nonzero</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">masked</span><span class="o">.</span><span class="n">read_array</span><span class="p">())</span> <span class="o">==</span> <span class="n">nodata</span><span class="p">))</span>
+<span class="n">changed</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">count_nonzero</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">masked</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">())</span> <span class="o">==</span> <span class="n">nodata</span><span class="p">))</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"pixels masked to no-data (</span><span class="si">{</span><span class="n">nodata</span><span class="si">}</span><span class="s2">):"</span><span class="p">,</span> <span class="n">changed</span><span class="p">)</span>
 <span class="n">masked</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
     <span class="n">band</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"B08 with non-vegetation SCL classes masked out"</span><span class="p">,</span> <span class="n">cmap</span><span class="o">=</span><span class="s2">"RdYlGn"</span>
@@ -3093,7 +3093,7 @@ near-infrared band:</p>
 ]
 masked = from_sentinel2(PRODUCT, bands=["B08"], bbox=AOI, mask_scl=non_vegetation)
 nodata = masked.no_data_value[0]
-changed = int(np.count_nonzero(np.asarray(masked.read_array()) == nodata))
+changed = int(np.count_nonzero(np.asarray(masked.io.read_array()) == nodata))
 print(f"pixels masked to no-data ({nodata}):", changed)
 masked.plot(
     band=0, title="B08 with non-vegetation SCL classes masked out", cmap="RdYlGn"

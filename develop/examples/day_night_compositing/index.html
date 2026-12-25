@@ -3086,7 +3086,7 @@ GeoTIFF path or URL.</p>
 <span class="p">)</span>
 
 <span class="n">tmp</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tempfile</span><span class="o">.</span><span class="n">mkdtemp</span><span class="p">())</span> <span class="o">/</span> <span class="s2">"city_lights.tif"</span>
-<span class="n">lights_ds</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">tmp</span><span class="p">))</span>
+<span class="n">lights_ds</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">to_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">tmp</span><span class="p">))</span>
 <span class="n">background</span> <span class="o">=</span> <span class="n">static_image</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">tmp</span><span class="p">),</span> <span class="n">like</span><span class="o">=</span><span class="n">grid</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"loaded + aligned background:"</span><span class="p">,</span> <span class="n">background</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="s2">"epsg"</span><span class="p">,</span> <span class="n">background</span><span class="o">.</span><span class="n">epsg</span><span class="p">)</span>
 </pre></div>
@@ -3103,7 +3103,7 @@ lights_ds = Dataset.from_array(
 )
 
 tmp = Path(tempfile.mkdtemp()) / "city_lights.tif"
-lights_ds.to_file(str(tmp))
+lights_ds.io.to_file(str(tmp))
 background = static_image(str(tmp), like=grid)
 print("loaded + aligned background:", background.shape, "epsg", background.epsg)</div>
 </div>
@@ -3144,13 +3144,13 @@ print("loaded + aligned background:", background.shape, "epsg", background.epsg)
 </clipboard-copy>
 </div>
 <div class="highlight-ipynb hl-python"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mf">5.5</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
-<span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">moveaxis</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">background</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">moveaxis</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">background</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"static_image: city-lights background on the scene grid"</span><span class="p">)</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">axis</span><span class="p">(</span><span class="s2">"off"</span><span class="p">)</span>
 <span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
 </pre></div>
 <div class="clipboard-copy-txt" id="cell-10">fig, ax = plt.subplots(figsize=(5.5, 4))
-ax.imshow(np.moveaxis(np.clip(background.read_array(), 0, 1), 0, -1))
+ax.imshow(np.moveaxis(np.clip(background.io.read_array(), 0, 1), 0, -1))
 ax.set_title("static_image: city-lights background on the scene grid")
 ax.axis("off")
 fig.tight_layout()</div>
@@ -3204,7 +3204,7 @@ a 3-band RGB result.</p>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">night</span> <span class="o">=</span> <span class="n">alpha_overlay</span><span class="p">(</span><span class="n">clouds</span><span class="p">,</span> <span class="n">background</span><span class="o">.</span><span class="n">read_array</span><span class="p">())</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">night</span> <span class="o">=</span> <span class="n">alpha_overlay</span><span class="p">(</span><span class="n">clouds</span><span class="p">,</span> <span class="n">background</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">())</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"night image shape:"</span><span class="p">,</span> <span class="n">night</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
 <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mf">5.5</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">moveaxis</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">night</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span>
@@ -3212,7 +3212,7 @@ a 3-band RGB result.</p>
 <span class="n">ax</span><span class="o">.</span><span class="n">axis</span><span class="p">(</span><span class="s2">"off"</span><span class="p">)</span>
 <span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-11">night = alpha_overlay(clouds, background.read_array())
+<div class="clipboard-copy-txt" id="cell-11">night = alpha_overlay(clouds, background.io.read_array())
 print("night image shape:", night.shape)
 fig, ax = plt.subplots(figsize=(5.5, 4))
 ax.imshow(np.moveaxis(np.clip(night, 0, 1), 0, -1))
@@ -3337,7 +3337,7 @@ SZA. It reproduces the blended figure above from the primitive inputs.</p>
 </div>
 </clipboard-copy>
 </div>
-<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">frame</span> <span class="o">=</span> <span class="n">true_color_with_night_ir</span><span class="p">(</span><span class="n">day</span><span class="p">,</span> <span class="n">clouds</span><span class="p">,</span> <span class="n">background</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">sza</span><span class="p">)</span>
+<div class="highlight-ipynb hl-python"><pre><span></span><span class="n">frame</span> <span class="o">=</span> <span class="n">true_color_with_night_ir</span><span class="p">(</span><span class="n">day</span><span class="p">,</span> <span class="n">clouds</span><span class="p">,</span> <span class="n">background</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_array</span><span class="p">(),</span> <span class="n">sza</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="s2">"matches the manual blend:"</span><span class="p">,</span> <span class="nb">bool</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="n">blended</span><span class="p">)))</span>
 <span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
 <span class="n">ax</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">moveaxis</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">))</span>
@@ -3345,7 +3345,7 @@ SZA. It reproduces the blended figure above from the primitive inputs.</p>
 <span class="n">ax</span><span class="o">.</span><span class="n">axis</span><span class="p">(</span><span class="s2">"off"</span><span class="p">)</span>
 <span class="n">fig</span><span class="o">.</span><span class="n">tight_layout</span><span class="p">()</span>
 </pre></div>
-<div class="clipboard-copy-txt" id="cell-13">frame = true_color_with_night_ir(day, clouds, background.read_array(), sza)
+<div class="clipboard-copy-txt" id="cell-13">frame = true_color_with_night_ir(day, clouds, background.io.read_array(), sza)
 print("matches the manual blend:", bool(np.allclose(frame, blended)))
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.imshow(np.moveaxis(np.clip(frame, 0, 1), 0, -1))
