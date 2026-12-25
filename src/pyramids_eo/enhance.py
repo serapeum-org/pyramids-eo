@@ -44,13 +44,13 @@ def _read(value: Any) -> tuple[np.ndarray, Any]:
     """Return `(float_array, template)` from an array-like or pyramids `Dataset`.
 
     Args:
-        value: An ndarray-like, or a pyramids `Dataset` (read via `read_array`).
+        value: An ndarray-like, or a pyramids `Dataset` (read via `io.read_array`).
 
     Returns:
         The values as a float ndarray, and the source `Dataset` (or `None`) to
         carry georeferencing onto the result.
     """
-    if hasattr(value, "read_array") and hasattr(value, "geotransform"):
+    if hasattr(value, "io") and hasattr(value, "geotransform"):
         return np.asarray(value.io.read_array(), dtype=float), value
     return np.asarray(value, dtype=float), None
 

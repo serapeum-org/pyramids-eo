@@ -1871,7 +1871,7 @@ def read_ahi(
         raise ReaderError("read_ahi: source is required")
     requested = None if band is None else _canonical_band(band)
 
-    if hasattr(source, "read_array"):
+    if hasattr(source, "io"):
         if requested is None:
             raise ReaderError(
                 "read_ahi: band is required when source is already a Dataset "
