@@ -22,7 +22,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS only on pushes to main, not on pull requests. It is the scarcest hosted runner and
+        # this workflow asks for 4 of them per run. GitHub accepts no `if:` on a matrix row --
+        # a row either exists or it does not -- so the list itself is resolved from the event.
+        # main still covers macOS, which is the point: platform-specific failures (on pyramids-core,
+        # PROJ returning ~1e-11 rather than 0.0 for a zero-length geodesic) are invisible on the
+        # other two platforms.
+        os: ${{ fromJSON(github.event_name == 'pull_request'
+              && '["ubuntu-latest","windows-latest"]'
+              || '["ubuntu-latest","windows-latest","macos-latest"]') }}
         environment: [py311, py312, py313, py314]
 
     steps:
