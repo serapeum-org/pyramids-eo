@@ -70,6 +70,8 @@ dev = [
     "urllib3 >=2.8.0",
     # security floor (virtualenv PYSEC-2026-4011..4014, -4402), transitive via pre-commit
     "virtualenv >=21.14.13",
+    # security floor (docutils CVE-2026-144963, -144966), transitive via twine / readme_renderer
+    "docutils >=0.23.1",
     "commitizen>=4.8.4",
     "mypy>=1.10.0",
     "types-PyYAML>=6.0.0",
