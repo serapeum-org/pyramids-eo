@@ -26,15 +26,15 @@ classifiers = [
 requires-python = ">= 3.11.5, <4"
 
 dependencies = [
-    # Floor tracks core 0.87 (latest); additive release (GPU/ugrid seams), no pyramids-eo API change.
-    "pyramids-core >=0.87.0",
+    # Floor tracks core 0.90 (latest); 0.90 removed the deprecated flat Dataset facade (already migrated).
+    "pyramids-core >=0.90.0",
     "numpy >=2.0.0",
     "pyyaml >=6.0",
 ]
 
 [project.optional-dependencies]
 viz = [
-    "pyramids-core[viz]>=0.87.0",
+    "pyramids-core[viz]>=0.90.0",
     # Pillow <13 CVEs; arrives via the viz stack, so the floor sits on this extra.
     "pillow >=13.0.0",
 ]

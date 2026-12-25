@@ -366,7 +366,7 @@ def read_seviri(
     if source is None:
         raise ReaderError("read_seviri: source is required")
 
-    if hasattr(source, "read_array"):
+    if hasattr(source, "io"):
         dataset = source
     elif parse is not None:
         dataset = parse(source, channel)

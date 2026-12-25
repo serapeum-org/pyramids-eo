@@ -11,12 +11,12 @@ def _as_array(value: Any) -> np.ndarray:
     """Return `value` as a float ndarray, reading a pyramids `Dataset` if given.
 
     Args:
-        value: An ndarray-like, or a pyramids `Dataset` (read via `read_array`).
+        value: An ndarray-like, or a pyramids `Dataset` (read via `io.read_array`).
 
     Returns:
         A float ndarray.
     """
-    if hasattr(value, "read_array"):
+    if hasattr(value, "io"):
         return np.asarray(value.io.read_array(), dtype=float)
     return np.asarray(value, dtype=float)
 
@@ -27,7 +27,7 @@ def _wrap_like(out: np.ndarray, *candidates: Any) -> Any:
     Args:
         out: The result array to return.
         *candidates: Inputs to search for a georeferenced template; the first one
-            exposing both `read_array` and `geotransform` supplies the
+            exposing both `io` and `geotransform` supplies the
             geotransform + CRS.
 
     Returns:
@@ -42,7 +42,7 @@ def _wrap_like(out: np.ndarray, *candidates: Any) -> Any:
         (
             candidate
             for candidate in candidates
-            if hasattr(candidate, "read_array") and hasattr(candidate, "geotransform")
+            if hasattr(candidate, "io") and hasattr(candidate, "geotransform")
         ),
         None,
     )
@@ -57,7 +57,7 @@ def _wrap_like(out: np.ndarray, *candidates: Any) -> Any:
     # crs_spec falls back to the WKT for a CRS the EPSG register does not name
     # -- a geostationary grid -- so the projection survives construction instead
     # of being patched on afterwards. getattr, because the template predicate above
-    # requires only read_array + geotransform, not crs.
+    # requires only io + geotransform, not crs.
     return Dataset.from_array(
         out,
         geo_ref=GeoReference(

@@ -184,7 +184,7 @@ def read_fci(
     # A pre-opened Dataset holds exactly one channel's radiance, so it cannot serve
     # a multi-channel request — every channel would alias the same array. Reject it
     # rather than return a physically meaningless dict.
-    if not single and any(hasattr(chunk, "read_array") for chunk in chunk_list):
+    if not single and any(hasattr(chunk, "io") for chunk in chunk_list):
         raise ReaderError(
             "read_fci: channels=[...] needs path-like chunks read per channel via "
             "open_chunk; a pre-opened Dataset already holds a single channel"
@@ -204,7 +204,7 @@ def read_fci(
     results = {}
     for name in requested:
         datasets = [
-            chunk if hasattr(chunk, "read_array") else opener(chunk, name)
+            chunk if hasattr(chunk, "io") else opener(chunk, name)
             for chunk in chunk_list
         ]
         _validate_chunk_grid(datasets)
